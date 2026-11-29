@@ -610,9 +610,9 @@ TRANSLATIONS = {
         "no": "Valgt periode inneholder ingen hel måned ennå, så kostnad, resultat og margin er utilgjengelig.",
     },
     "fin_items_note": {
-        "en": "Between EBIT and the net result: financial result {fin} (owner-loan interest is a cost, default interest received from customers an income; accounts 8xxx) and income tax {tax}.",
-        "pl": "Między EBIT a wynikiem netto: wynik finansowy {fin} (odsetki od pożyczki właściciela to koszt, odsetki za zwłokę od klientów to przychód; konta 8xxx) i podatek dochodowy {tax}.",
-        "no": "Mellom EBIT og nettoresultat: finansresultat {fin} (renter på eierlånet er en kostnad, forsinkelsesrenter fra kunder en inntekt; konto 8xxx) og skattekostnad {tax}.",
+        "en": "Between EBIT and the net result: financial result {fin} (owner-loan interest and exchange losses are costs, default interest from customers and exchange gains are income; accounts 8xxx) and income tax {tax}.",
+        "pl": "Między EBIT a wynikiem netto: wynik finansowy {fin} (odsetki od pożyczki właściciela i straty kursowe to koszt, odsetki za zwłokę od klientów i zyski kursowe to przychód; konta 8xxx) i podatek dochodowy {tax}.",
+        "no": "Mellom EBIT og nettoresultat: finansresultat {fin} (renter på eierlånet og valutatap er kostnader, forsinkelsesrenter fra kunder og valutagevinster er inntekter; konto 8xxx) og skattekostnad {tax}.",
     },
     "revenue_net_note": {
         "en": "Revenue is net of credit notes (booked in the month of the credit date); the margins use this net revenue. Credit notes shows the net amount credited in the period.",
@@ -674,6 +674,15 @@ TRANSLATIONS = {
     "cogs_by_supplier": {
         "en": "COGS by supplier (share of net COGS)", "pl": "COGS wg dostawcy (udział w COGS netto)",
         "no": "COGS per leverandør (andel av netto COGS)",
+    },
+    "fx_section": {"en": "Exchange differences (USD / EUR suppliers)", "pl": "Różnice kursowe (dostawcy USD / EUR)", "no": "Kursdifferanser (leverandører i USD / EUR)"},
+    "fx_loss": {"en": "Exchange loss (8160)", "pl": "Strata kursowa (8160)", "no": "Valutatap (8160)"},
+    "fx_gain": {"en": "Exchange gain (8060)", "pl": "Zysk kursowy (8060)", "no": "Valutagevinst (8060)"},
+    "fx_net": {"en": "Net (loss +)", "pl": "Netto (strata +)", "no": "Netto (tap +)"},
+    "fx_footnote": {
+        "en": "Realised and year-end revaluation differences on USD (Microsoft) and EUR (Crayon) invoices, below EBIT; the revaluation of 31 December is reversed in January. All years shown; the year filter does not apply.",
+        "pl": "Różnice zrealizowane i z wyceny na koniec roku dla faktur w USD (Microsoft) i EUR (Crayon), poniżej EBIT; wycena z 31 grudnia jest storowana w styczniu. Pokazane wszystkie lata; filtr roku nie dotyczy.",
+        "no": "Realiserte og årsslutt-omvurderte differanser på fakturaer i USD (Microsoft) og EUR (Crayon), under EBIT; omvurderingen 31. desember reverseres i januar. Alle år vises; årsfilteret gjelder ikke.",
     },
     "fx_currency": {"en": "Currency", "pl": "Waluta", "no": "Valuta"},
     "fx_foreign_amount": {"en": "Foreign amount (gross)", "pl": "Kwota w walucie (brutto)", "no": "Beløp i valuta (brutto)"},

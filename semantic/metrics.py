@@ -439,8 +439,9 @@ def exclude_partial_months(date_range: tuple | None) -> tuple | None:
 
 
 def get_financial_expense(date_range: tuple | None = None) -> float:
-    """Net financial expense (accounts 8000-8299, debit-positive: interest on the
-    owner loan is 8150) booked in the period. Income tax (8300) is excluded; both
+    """Net financial result with the sign of an EXPENSE (accounts 8000-8299, debit-positive; negative
+    when income dominates). Interest on the owner loan (8150) and realised/revaluation exchange
+    losses (8160) are costs; default interest (8050) and exchange gains (8060) are income. Income tax (8300) is excluded; both
     are outside EBIT (revenue - accounts 4000-7999). The Overview now reads the
     same figure from v_pl_monthly.financial_result."""
     where_sql, params = _date_range_clause(date_range, "v.date")
@@ -450,6 +451,25 @@ def get_financial_expense(date_range: tuple | None = None) -> float:
         WHERE p.account_number BETWEEN 8000 AND 8299 {where_sql}
     """
     return float(run_query(sql, params)["expense"].iloc[0])
+
+
+def get_fx_differences_yearly() -> pd.DataFrame:
+    """Exchange differences per year from the ledger: loss = account 8160 (debit, positive), gain =
+    account 8060 (credit, shown positive here), net = loss - gain (positive = net loss). Includes the
+    31 December revaluation vouchers, which reverse in January. Below EBIT."""
+    sql = """
+        SELECT EXTRACT(YEAR FROM v.date)::int AS year,
+               COALESCE(SUM(CASE WHEN p.account_number = 8160 THEN p.amount END), 0) AS loss,
+               COALESCE(-SUM(CASE WHEN p.account_number = 8060 THEN p.amount END), 0) AS gain
+        FROM postings p JOIN vouchers v ON v.id = p.voucher_id
+        WHERE p.account_number IN (8060, 8160)
+        GROUP BY 1 ORDER BY 1
+    """
+    df = run_query(sql)
+    for col in ("loss", "gain"):
+        df[col] = df[col].astype(float)
+    df["net"] = df["loss"] - df["gain"]
+    return df
 
 
 def snap_to_full_months(date_range: tuple) -> tuple | None:

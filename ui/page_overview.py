@@ -1,12 +1,13 @@
 import datetime as dt
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from semantic.metrics import (
-    get_city_density, get_monthly_trend_for_year, get_multi_year_trend, get_partial_months_in_range, get_yearly_totals,
+    get_city_density, get_fx_differences_yearly, get_monthly_trend_for_year, get_multi_year_trend, get_partial_months_in_range, get_yearly_totals,
 )
-from ui.charts import coverage_map, line_over_time
+from ui.charts import CATEGORICAL, CHROME, coverage_map, line_over_time
 from ui.components import format_currency, format_pct, kpi_tile, partial_month_caption
 from ui.i18n import t
 from ui.theme import tokens
@@ -124,3 +125,35 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
                 fig_map = coverage_map(density_df, "company_count", theme, "")
                 fig_map.update_layout(height=420)
                 st.plotly_chart(fig_map, use_container_width=True, config={"displayModeBar": False})
+
+        _fx_section(lang, theme)
+
+
+def _fx_section(lang: str, theme: str) -> None:
+    """Realised + year-end revaluation exchange differences per year (ledger 8160 / 8060)."""
+    fx = get_fx_differences_yearly()
+    if fx.empty:
+        return
+    st.write("")
+    st.markdown(f'<div class="section-label">{t("fx_section", lang)}</div>', unsafe_allow_html=True)
+    years = fx["year"].astype(str)
+    fig = go.Figure()
+    fig.add_bar(x=years, y=fx["loss"], name=t("fx_loss", lang), marker_color=CATEGORICAL[theme][1], marker_line_width=0,
+                hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_loss", lang) + "</extra>")
+    fig.add_bar(x=years, y=-fx["gain"], name=t("fx_gain", lang), marker_color=CATEGORICAL[theme][0], marker_line_width=0,
+                hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_gain", lang) + "</extra>")
+    fig.add_trace(go.Scatter(
+        x=years, y=fx["net"], mode="markers+text", name=t("fx_net", lang),
+        marker=dict(symbol="diamond", size=10, color=CHROME[theme]["text_primary"]),
+        text=[f"{v:,.0f}".replace(",", " ").replace("-", "−") for v in fx["net"]], textposition="top center",
+        textfont=dict(color=CHROME[theme]["text_primary"], size=13),
+        hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_net", lang) + "</extra>",
+    ))
+    fig.update_layout(
+        barmode="relative", height=360, yaxis_title=t("amount", lang) + " (kr)", xaxis=dict(type="category"),
+        legend=dict(orientation="h", y=-0.2), margin=dict(t=20),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]),
+    )
+    fig.update_yaxes(gridcolor=CHROME[theme]["grid"], zerolinecolor=CHROME[theme]["muted"])
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.caption(f"ℹ️ {t('fx_footnote', lang)}")
