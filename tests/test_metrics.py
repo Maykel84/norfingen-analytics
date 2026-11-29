@@ -514,3 +514,19 @@ def test_revenue_queries_subtract_credit_notes_and_expose_them():
         assert "_REVENUE_ROWS" in src, fn.__name__
     assert "FROM credit_notes" in metrics._REVENUE_ROWS and "-cn.net_amount" in metrics._REVENUE_ROWS
     assert "credit_notes" in metrics.MEASURES if hasattr(metrics, "MEASURES") else True
+
+
+def test_get_credit_notes_normalises_types_and_share_is_of_invoiced_revenue():
+    raw = pd.DataFrame({
+        "id": [1], "order_id": [5], "customer": ["A"], "invoice_date": ["2026-01-02"], "credit_date": ["2026-01-09"],
+        "net_amount": ["80.00"], "vat_amount": ["20.00"], "gross_amount": ["100.00"], "is_full": [None], "reason": ["Prisjustering"],
+        "voucher_id": [7],
+    })
+    with patch.object(metrics, "run_query", return_value=raw):
+        df = metrics.get_credit_notes()
+    assert df["net_amount"].dtype == float and df["is_full"].dtype == bool and not df["is_full"].iloc[0]
+    assert pd.api.types.is_datetime64_any_dtype(df["credit_date"])
+    with patch.object(metrics, "run_query", return_value=_fake_pl_view()):
+        share = metrics.get_credit_share_yearly()
+    row = share[share["year"] == 2025].iloc[0]  # Nov + Dec: revenue 200, credited 3
+    assert row["share_pct"] == pytest.approx(3 / 203 * 100)

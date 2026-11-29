@@ -487,6 +487,23 @@ def bar_breakdown(
     return fig
 
 
+def pct_bars(df: pd.DataFrame, x: str, y: str, theme: str, x_title: str | None = None, y_title: str | None = None,
+             suffix: str = " %") -> go.Figure:
+    """Vertical bars with a value label of one decimal (bar_breakdown's tooltip rounds to whole
+    numbers, which hides a 1.2 % vs 0.7 % difference). x is plotted as text categories."""
+    fig = go.Figure(go.Bar(
+        x=df[x].astype(str), y=df[y], marker_color=CATEGORICAL[theme][0], marker_line_width=0,
+        text=[f"{v:.1f}{suffix}" for v in df[y]], textposition="outside", cliponaxis=False,
+        textfont=dict(color=CHROME[theme]["text_secondary"]),
+        hovertemplate=f"%{{x}}: %{{y:.2f}}{suffix}<extra></extra>",
+    ))
+    fig.update_layout(**_base_layout(theme, ""))
+    _style_axes(fig, theme, x_title=x_title, y_title=y_title)
+    fig.update_yaxes(rangemode="tozero")
+    fig.update_xaxes(type="category")  # every year labelled; plotly would otherwise read "2020" as a number
+    return fig
+
+
 def grouped_bar_compare(
     df: pd.DataFrame, x: str, y: str, color: str, title: str, theme: str, value_suffix: str = "",
     x_title: str | None = None, y_title: str | None = None,

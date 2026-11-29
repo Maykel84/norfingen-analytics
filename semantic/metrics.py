@@ -1152,6 +1152,50 @@ def get_receivables(year: int | None = None) -> pd.DataFrame:
     return df
 
 
+def get_credit_notes() -> pd.DataFrame:
+    """Every credit note (32 today) with its customer and the invoice it corrects. A note is
+    issued after the invoice and before the customer pays, so the customer pays the reduced
+    amount; revenue is booked net of it in the month of credit_date (v_pl_monthly.credit_notes).
+    is_full = the note cancels the whole invoice (status CREDITED in v_invoice_status)."""
+    df = run_query("""
+        SELECT cn.id, cn.order_id, c.name AS customer, o.invoice_date, cn.credit_date,
+               cn.net_amount, cn.vat_amount, cn.gross_amount, cn.is_full, cn.reason, cn.voucher_id
+        FROM credit_notes cn
+        JOIN orders o ON o.id = cn.order_id
+        JOIN customers c ON c.id = cn.customer_id
+        ORDER BY cn.credit_date DESC, cn.id DESC
+    """).copy()
+    for col in ("invoice_date", "credit_date"):
+        df[col] = pd.to_datetime(df[col])
+    for col in ("net_amount", "vat_amount", "gross_amount"):
+        df[col] = df[col].astype(float)
+    df["is_full"] = df["is_full"].map(lambda v: bool(v) if pd.notna(v) else False)
+    return df
+
+
+def get_invoice_count(year: int | None = None) -> int:
+    """Invoices issued (invoice_date not later than the newest generated date), optionally
+    for one invoice year — the denominator of the credit-note share."""
+    year_clause = "AND EXTRACT(YEAR FROM o.invoice_date) = :year" if year is not None else ""
+    df = run_query(
+        f"WITH {_DATA_TODAY_CTE} SELECT COUNT(*) AS n FROM orders o CROSS JOIN data_today dtd "
+        f"WHERE o.invoice_date IS NOT NULL AND o.invoice_date <= dtd.d {year_clause}",
+        {"year": year} if year is not None else None,
+    )
+    return int(df["n"].iloc[0])
+
+
+def get_credit_share_yearly() -> pd.DataFrame:
+    """Credited net amount as a share of invoiced net revenue (net revenue + credit notes) per
+    year, from v_pl_monthly, full months only — the same scope as the Overview."""
+    pl = get_pl_monthly()
+    pl = pl[~pl["is_partial"]]
+    by_year = pl.groupby(pl["period"].dt.year)[["revenue", "credit_notes"]].sum().reset_index(names="year")
+    by_year["invoiced"] = by_year["revenue"] + by_year["credit_notes"]
+    by_year["share_pct"] = (by_year["credit_notes"] / by_year["invoiced"] * 100).where(by_year["invoiced"] != 0, 0.0)
+    return by_year
+
+
 def get_write_offs_by_month(year: int | None = None) -> pd.DataFrame:
     """Receivable write-offs per voucher month, from the ledger. written_off is the
     NET expense on account 7830 "Tap på krav" (postings.amount is debit-positive,

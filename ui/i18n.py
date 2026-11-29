@@ -2,7 +2,7 @@
 
 LANGUAGES = {"en": "English", "pl": "Polski", "no": "Norsk"}
 
-NAV_ITEMS = ["today", "overview", "time", "clients", "receivables", "liquidity", "balance", "profitability", "operations"]
+NAV_ITEMS = ["today", "overview", "time", "clients", "receivables", "credit_notes", "liquidity", "balance", "profitability", "operations"]
 
 TRANSLATIONS = {
     "app_title": {
@@ -59,6 +59,7 @@ TRANSLATIONS = {
     "nav_clients": {"en": "Clients", "pl": "Klienci", "no": "Kunder"},
     "nav_operations": {"en": "Operations", "pl": "Operacje", "no": "Drift"},
     "nav_receivables": {"en": "Receivables", "pl": "Należności", "no": "Fordringer"},
+    "nav_credit_notes": {"en": "Credit notes", "pl": "Noty kredytowe", "no": "Kreditnotaer"},
     "nav_liquidity": {"en": "Liquidity", "pl": "Płynność", "no": "Likviditet"},
     "nav_balance": {"en": "Balance", "pl": "Bilans", "no": "Balanse"},
     "nav_profitability": {"en": "Profitability", "pl": "Rentowność", "no": "Lønnsomhet"},
@@ -376,6 +377,34 @@ TRANSLATIONS = {
         "en": "Where a claim was lodged in a bankruptcy estate, only the lost part is written off; the dividend the estate paid later is shown separately and is not part of the write-off.",
         "pl": "Gdy zgłoszono wierzytelność do masy upadłościowej, spisywana jest tylko utracona część; dywidenda wypłacona później przez masę jest pokazana osobno i nie wchodzi do odpisu.",
         "no": "Der et krav er meldt i et konkursbo, tapsføres bare den tapte delen; utbyttet boet senere betalte vises separat og inngår ikke i tapsføringen.",
+    },
+    "cn_count": {"en": "Credit notes", "pl": "Liczba not", "no": "Antall kreditnotaer"},
+    "cn_share_invoices": {"en": "Share of invoices", "pl": "Udział w fakturach", "no": "Andel av fakturaer"},
+    "cn_share_note": {"en": "{n} invoices issued", "pl": "wystawiono {n} faktur", "no": "{n} fakturaer utstedt"},
+    "cn_net_credited": {"en": "Net credited", "pl": "Skorygowano netto", "no": "Kreditert netto"},
+    "cn_full_notes": {"en": "Full credit notes", "pl": "Noty całościowe", "no": "Hele kreditnotaer"},
+    "cn_full_note": {"en": "{pct} of all notes", "pl": "{pct} wszystkich not", "no": "{pct} av alle kreditnotaer"},
+    "cn_over_time_month": {"en": "Credited per month (net)", "pl": "Skorygowano w miesiącach (netto)", "no": "Kreditert per måned (netto)"},
+    "cn_over_time_quarter": {"en": "Credited per quarter (net)", "pl": "Skorygowano w kwartałach (netto)", "no": "Kreditert per kvartal (netto)"},
+    "cn_share_by_year": {"en": "Credited as a share of invoiced revenue, per year", "pl": "Korekty jako udział w zafakturowanym przychodzie, wg lat", "no": "Kreditert som andel av fakturert inntekt, per år"},
+    "cn_share_by_year_note": {"en": "Full months only; invoiced revenue = net revenue + credit notes.", "pl": "Tylko pełne miesiące; przychód zafakturowany = przychód netto + noty kredytowe.", "no": "Kun hele måneder; fakturert inntekt = nettoinntekt + kreditnotaer."},
+    "cn_by_reason": {"en": "Credited by reason (net)", "pl": "Skorygowano wg powodu (netto)", "no": "Kreditert etter årsak (netto)"},
+    "cn_top_customers": {"en": "Top customers by credited amount (net)", "pl": "Klienci wg skorygowanej kwoty (netto)", "no": "Kunder etter kreditert beløp (netto)"},
+    "cn_table_title": {"en": "Credit notes", "pl": "Noty kredytowe", "no": "Kreditnotaer"},
+    "cn_credit_date": {"en": "Credit date", "pl": "Data noty", "no": "Kreditdato"},
+    "cn_invoice_date": {"en": "Invoice date", "pl": "Data faktury", "no": "Fakturadato"},
+    "cn_net": {"en": "Net", "pl": "Netto", "no": "Netto"},
+    "cn_gross": {"en": "Gross", "pl": "Brutto", "no": "Brutto"},
+    "cn_type": {"en": "Type", "pl": "Rodzaj", "no": "Type"},
+    "cn_full": {"en": "Full", "pl": "Całość", "no": "Hel"},
+    "cn_partial": {"en": "Partial", "pl": "Część", "no": "Delvis"},
+    "cn_reason": {"en": "Reason", "pl": "Powód", "no": "Årsak"},
+    "cn_notes_total": {"en": "Notes", "pl": "Noty", "no": "Kreditnotaer"},
+    "cn_none": {"en": "No credit notes in this period.", "pl": "Brak not kredytowych w tym okresie.", "no": "Ingen kreditnotaer i denne perioden."},
+    "cn_footnote": {
+        "en": "A credit note is issued after the invoice and before the customer pays, so the customer pays the reduced amount. Revenue is net of credit notes (booked in the month of the credit date); a full note cancels the invoice (status Credited).",
+        "pl": "Nota kredytowa jest wystawiana po fakturze i przed zapłatą klienta, więc klient płaci kwotę pomniejszoną. Przychód jest netto po notach (księgowanych w miesiącu daty noty); nota całościowa anuluje fakturę (status Skorygowana).",
+        "no": "En kreditnota utstedes etter fakturaen og før kunden betaler, så kunden betaler det reduserte beløpet. Inntekt er netto etter kreditnotaer (bokført i måneden for kreditdatoen); en hel kreditnota annullerer fakturaen (status Kreditert).",
     },
     # Overview
     "all_years": {"en": "All years", "pl": "Wszystkie lata", "no": "Alle år"},
@@ -836,6 +865,20 @@ def t_sector(nace_name: str | None, lang: str) -> str:
     display. Falls back to the raw value for anything not in
     SECTOR_TRANSLATIONS (e.g. null/unexpected data) rather than hiding it."""
     return _translate_via(SECTOR_TRANSLATIONS, nace_name, lang)
+
+
+CREDIT_REASON_TRANSLATIONS = {
+    "Prisjustering": {"en": "Price adjustment", "pl": "Korekta ceny", "no": "Prisjustering"},
+    "Feilfakturering": {"en": "Billing error", "pl": "Błąd fakturowania", "no": "Feilfakturering"},
+    "Kreditt for nedetid (SLA)": {"en": "Downtime credit (SLA)", "pl": "Rekompensata za przestój (SLA)", "no": "Kreditt for nedetid (SLA)"},
+    "Redusert omfang": {"en": "Reduced scope", "pl": "Zmniejszony zakres", "no": "Redusert omfang"},
+    "Dobbeltfakturering": {"en": "Double invoicing", "pl": "Podwójne fakturowanie", "no": "Dobbeltfakturering"},
+}
+
+
+def t_credit_reason(reason: str | None, lang: str) -> str | None:
+    """Translates a credit_notes.reason value (stored in Norwegian); unknown reasons stay raw."""
+    return _translate_via(CREDIT_REASON_TRANSLATIONS, reason, lang)
 
 
 def t_department(name: str | None, lang: str) -> str:
