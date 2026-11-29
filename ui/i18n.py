@@ -344,9 +344,9 @@ TRANSLATIONS = {
     "rcv_pending_amount": {"en": "Amount (gross)", "pl": "Kwota (brutto)", "no": "Beløp (brutto)"},
     "rcv_planned_writeoff": {"en": "Planned write-off", "pl": "Planowany odpis", "no": "Planlagt tapsføring"},
     "rcv_reconciled": {
-        "en": "Reconciled: net of the Written-off invoices = ledger account 7830 = {amount}.",
-        "pl": "Zgodne: netto spisanych faktur = konto 7830 w księdze = {amount}.",
-        "no": "Avstemt: netto for tapsførte fakturaer = hovedbokkonto 7830 = {amount}.",
+        "en": "Reconciled: written off on the invoices (net {amount}) = ledger account 7830; outstanding = ledger account 1500 ({outstanding}).",
+        "pl": "Zgodne: spisane na fakturach (netto {amount}) = konto 7830 w księdze; do zapłaty = konto 1500 w księdze ({outstanding}).",
+        "no": "Avstemt: tapsført på fakturaene (netto {amount}) = hovedbokkonto 7830; utestående = hovedbokkonto 1500 ({outstanding}).",
     },
     "rcv_not_reconciled": {
         "en": "Written-off invoices (net {inv}) do not match ledger account 7830 ({gl}); difference {diff}.",
@@ -354,9 +354,28 @@ TRANSLATIONS = {
         "no": "Tapsførte fakturaer (netto {inv}) stemmer ikke med hovedbokkonto 7830 ({gl}); differanse {diff}.",
     },
     "rcv_gross_note": {
-        "en": "Outstanding, Overdue and the status chart include VAT. Written off (net) is account 7830 in the ledger and equals the end of the chart below; Written off (gross) adds the VAT reversed with it. Only booked write-offs count.",
-        "pl": "Do zapłaty, Po terminie i wykres statusów zawierają VAT. Spisane (netto) to konto 7830 w księdze i równa się końcowi wykresu poniżej; Spisane (brutto) dodaje korygowany z nim VAT. Liczą się tylko zaksięgowane odpisy.",
-        "no": "Utestående, Forfalt og statusdiagrammet inkluderer MVA. Tapsført (netto) er konto 7830 i hovedboken og tilsvarer slutten av diagrammet under; Tapsført (brutto) legger til MVA som reverseres. Kun bokførte tapsføringer teller.",
+        "en": "Outstanding and Overdue are what customers still owe (incl. VAT), after credit notes and instalments already paid. The status chart shows invoice face values. Written off (net) is account 7830 in the ledger and equals the end of the chart below; Written off (gross) adds the VAT reversed with it. Only booked write-offs count.",
+        "pl": "Do zapłaty i Po terminie to kwoty, które klienci jeszcze winni (z VAT), po korektach i już wpłaconych ratach. Wykres statusów pokazuje wartości faktur. Spisane (netto) to konto 7830 w księdze i równa się końcowi wykresu poniżej; Spisane (brutto) dodaje korygowany z nim VAT. Liczą się tylko zaksięgowane odpisy.",
+        "no": "Utestående og Forfalt er det kundene fortsatt skylder (inkl. MVA), etter kreditnotaer og innbetalte avdrag. Statusdiagrammet viser fakturaenes pålydende. Tapsført (netto) er konto 7830 i hovedboken og tilsvarer slutten av diagrammet under; Tapsført (brutto) legger til MVA som reverseres. Kun bokførte tapsføringer teller.",
+    },
+    "rcv_partial_title": {"en": "Partially paid invoices", "pl": "Faktury zapłacone częściowo", "no": "Delvis betalte fakturaer"},
+    "rcv_partial_note": {
+        "en": "{n} invoice(s) are partly paid: {paid} received, {open} still open. The second instalment follows 7–21 days after the first.",
+        "pl": "{n} fakt. zapłacono częściowo: wpłynęło {paid}, nadal otwarte {open}. Druga rata przychodzi 7–21 dni po pierwszej.",
+        "no": "{n} faktura(er) er delvis betalt: {paid} mottatt, {open} fortsatt åpent. Andre avdrag kommer 7–21 dager etter det første.",
+    },
+    "rcv_paid_so_far": {"en": "Paid so far", "pl": "Dotąd zapłacono", "no": "Betalt så langt"},
+    "rcv_first_payment": {"en": "First payment", "pl": "Pierwsza wpłata", "no": "Første betaling"},
+    "rcv_open_amount": {"en": "Still open", "pl": "Nadal otwarte", "no": "Fortsatt åpent"},
+    "rcv_wo_invoices_title": {"en": "Written-off invoices", "pl": "Faktury spisane w straty", "no": "Tapsførte fakturaer"},
+    "rcv_invoice_gross": {"en": "Invoice (gross)", "pl": "Faktura (brutto)", "no": "Faktura (brutto)"},
+    "rcv_written_off_amt": {"en": "Written off (gross)", "pl": "Spisano (brutto)", "no": "Tapsført (brutto)"},
+    "rcv_dividend": {"en": "Dividend from estate", "pl": "Dywidenda z masy upadłościowej", "no": "Utbytte fra boet"},
+    "rcv_invoice_date": {"en": "Invoice date", "pl": "Data faktury", "no": "Fakturadato"},
+    "rcv_wo_note": {
+        "en": "Where a claim was lodged in a bankruptcy estate, only the lost part is written off; the dividend the estate paid later is shown separately and is not part of the write-off.",
+        "pl": "Gdy zgłoszono wierzytelność do masy upadłościowej, spisywana jest tylko utracona część; dywidenda wypłacona później przez masę jest pokazana osobno i nie wchodzi do odpisu.",
+        "no": "Der et krav er meldt i et konkursbo, tapsføres bare den tapte delen; utbyttet boet senere betalte vises separat og inngår ikke i tapsføringen.",
     },
     # Overview
     "all_years": {"en": "All years", "pl": "Wszystkie lata", "no": "Alle år"},
@@ -439,6 +458,7 @@ TRANSLATIONS = {
     "inv_open": {"en": "Open", "pl": "Otwarta", "no": "Åpen"},
     "inv_overdue": {"en": "Overdue", "pl": "Po terminie", "no": "Forfalt"},
     "inv_written_off": {"en": "Written off", "pl": "Spisana w straty", "no": "Tapsført"},
+    "inv_credited": {"en": "Credited", "pl": "Skorygowana", "no": "Kreditert"},
     "inv_not_invoiced": {"en": "Not invoiced yet", "pl": "Jeszcze nie zafakturowana", "no": "Ikke fakturert ennå"},
     "partial_month_label": {"en": "month in progress", "pl": "miesiąc w toku", "no": "måned pågår"},
     "partial_month_note": {

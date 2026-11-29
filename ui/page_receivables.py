@@ -7,9 +7,10 @@ from ui.components import format_currency, format_int, kpi_tile
 from ui.i18n import t
 from ui.theme import PALETTE, tokens
 
-STATUS_ORDER = ["PAID", "OPEN", "OVERDUE", "WRITTEN_OFF"]
+STATUS_ORDER = ["PAID", "OPEN", "OVERDUE", "WRITTEN_OFF", "CREDITED"]
 STATUS_KEY = {
     "PAID": "inv_paid", "OPEN": "inv_open", "OVERDUE": "inv_overdue", "WRITTEN_OFF": "inv_written_off",
+    "CREDITED": "inv_credited",
 }
 # (label key, lower bound exclusive, upper bound inclusive) in days past due
 AGEING_BUCKETS = [
@@ -29,7 +30,11 @@ def _status_colors(theme: str) -> dict[str, str]:
     # overdue is a warning state: in the Orchid & Cobalt preview the 2nd categorical
     # slot is pink (not alarming), so it uses the shared critical red instead
     overdue = tokens(theme)["critical"] if PALETTE == "orchid-cobalt" else p[1]
-    return {"PAID": p[0], "OPEN": p[2], "OVERDUE": overdue, "WRITTEN_OFF": CHROME[theme]["muted"]}
+    return {
+        "PAID": p[0], "OPEN": p[2], "OVERDUE": overdue, "WRITTEN_OFF": CHROME[theme]["muted"],
+        # a credit note is neither paid nor owed: a soft lavender apart from the grey write-off
+        "CREDITED": "#b49ad8" if theme == "light" else "#9d86c4",
+    }
 
 
 def render(lang: str, theme: str, selected_year: int | None) -> None:
@@ -44,7 +49,9 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         return
 
     unpaid = df[df["invoice_status"].isin(["OPEN", "OVERDUE"])]
-    by_status = df.groupby("invoice_status").agg(amount=("amount", "sum"), n=("order_id", "count"))
+    # slice sizes are invoice face values; what is still owed is open_amount (see rcv_gross_note)
+    by_status = df.groupby("invoice_status").agg(
+        amount=("amount", "sum"), open_amount=("open_amount", "sum"), n=("order_id", "count"))
     by_status = by_status.reindex(STATUS_ORDER).fillna(0)
 
     # Write-off tiles come from the same ledger query as the chart below (account 7830),
@@ -53,9 +60,9 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     wo_gross = float(write_offs["written_off_gross"].sum()) if not write_offs.empty else 0.0
     cols = st.columns(5)
     with cols[0]:
-        kpi_tile(t("rcv_outstanding", lang), format_currency(unpaid["amount"].sum()), theme)
+        kpi_tile(t("rcv_outstanding", lang), format_currency(unpaid["open_amount"].sum()), theme)
     with cols[1]:
-        kpi_tile(t("rcv_overdue_amount", lang), format_currency(by_status.loc["OVERDUE", "amount"]), theme)
+        kpi_tile(t("rcv_overdue_amount", lang), format_currency(by_status.loc["OVERDUE", "open_amount"]), theme)
     with cols[2]:
         kpi_tile(t("rcv_written_off_net", lang), format_currency(wo_net), theme)
     with cols[3]:
@@ -69,15 +76,15 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     if not pending.empty:
         planned = ", ".join(sorted({d.strftime("%Y-%m-%d") for d in pending["write_off_planned_date"].dropna()}))
         st.caption(
-            f"ℹ️ {t('rcv_pending_note', lang).format(n=len(pending), amount=format_currency(pending['amount'].sum()), date=planned or '—')}"
+            f"ℹ️ {t('rcv_pending_note', lang).format(n=len(pending), amount=format_currency(pending['open_amount'].sum()), date=planned or '—')}"
         )
     # Reconciliation (all years only: with a year filter invoices are scoped by invoice year
     # and the ledger by voucher year): net of WRITTEN_OFF invoices must equal ledger 7830.
     if selected_year is None:
-        inv_net = round(float(df.loc[df["invoice_status"] == "WRITTEN_OFF", "amount_net"].sum()), 2)
+        inv_net = round(float(df.loc[df["invoice_status"] == "WRITTEN_OFF", "written_off_net"].sum()), 2)
         gl_net = round(wo_net, 2)
-        if inv_net == gl_net:
-            st.caption(f"✓ {t('rcv_reconciled', lang).format(amount=format_currency(gl_net))}")
+        if abs(inv_net - gl_net) <= 0.05:  # per-invoice net is a rounded VAT split
+            st.caption(f"✓ {t('rcv_reconciled', lang).format(amount=format_currency(gl_net), outstanding=format_currency(unpaid['open_amount'].sum()))}")
         else:
             st.warning(t("rcv_not_reconciled", lang).format(
                 inv=f"{inv_net:,.2f}", gl=f"{gl_net:,.2f}", diff=f"{inv_net - gl_net:,.2f}"))
@@ -102,7 +109,7 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         st.markdown(f'<div class="section-label">{t("rcv_ageing", lang)}</div>', unsafe_allow_html=True)
         labels = [t(k, lang) if k.startswith("rcv_") else k for k, _, _ in AGEING_BUCKETS]
         ageing = pd.DataFrame({"bucket": labels, "amount": 0.0})
-        for idx, amount in unpaid.groupby(unpaid["days_past_due"].map(_bucket))["amount"].sum().items():
+        for idx, amount in unpaid.groupby(unpaid["days_past_due"].map(_bucket))["open_amount"].sum().items():
             ageing.loc[idx, "amount"] = amount
         fig = bar_breakdown(
             ageing, "bucket", "amount", None, "", theme, value_suffix=" kr", color_scale="sage" if PALETTE == "orchid-cobalt" else "warm",
@@ -127,9 +134,9 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     with tr:
         st.markdown(f'<div class="section-label">{t("rcv_top_outstanding", lang)}</div>', unsafe_allow_html=True)
         out = (
-            unpaid.assign(overdue_amount=unpaid["amount"].where(unpaid["invoice_status"] == "OVERDUE", 0.0))
+            unpaid.assign(overdue_amount=unpaid["open_amount"].where(unpaid["invoice_status"] == "OVERDUE", 0.0))
             .groupby("customer")
-            .agg(amount=("amount", "sum"), overdue_amount=("overdue_amount", "sum"), n=("order_id", "count"))
+            .agg(amount=("open_amount", "sum"), overdue_amount=("overdue_amount", "sum"), n=("order_id", "count"))
             .reset_index().sort_values("amount", ascending=False).head(10)
         )
         out["amount"] = out["amount"].map(format_currency)
@@ -137,6 +144,24 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         table = out.rename(columns={
             "customer": t("company", lang), "amount": t("rcv_outstanding", lang),
             "overdue_amount": t("rcv_overdue_amount", lang), "n": t("rcv_unpaid_invoices", lang),
+        })
+        st.dataframe(table, use_container_width=True, hide_index=True)
+
+    # Partly paid: a payment and a balance, so the invoice is still OPEN/OVERDUE (a few days only)
+    partial = unpaid[unpaid["is_partially_paid"]]
+    if not partial.empty:
+        st.write("")
+        st.markdown(f'<div class="section-label">{t("rcv_partial_title", lang)}</div>', unsafe_allow_html=True)
+        st.caption(t("rcv_partial_note", lang).format(
+            n=len(partial), paid=format_currency(partial["paid_amount"].sum()),
+            open=format_currency(partial["open_amount"].sum())))
+        table = pd.DataFrame({
+            t("company", lang): partial["customer"],
+            t("rcv_invoice_gross", lang): partial["amount"].map(format_currency),
+            t("rcv_paid_so_far", lang): partial["paid_amount"].map(format_currency),
+            t("rcv_open_amount", lang): partial["open_amount"].map(format_currency),
+            t("rcv_first_payment", lang): partial["first_payment_date"].dt.strftime("%Y-%m-%d").fillna("—"),
+            t("liq_due_date", lang): partial["due_date"].dt.strftime("%Y-%m-%d"),
         })
         st.dataframe(table, use_container_width=True, hide_index=True)
 
@@ -148,12 +173,27 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         st.markdown(f'<div class="section-label">{t("rcv_pending_title", lang)}</div>', unsafe_allow_html=True)
         table = pd.DataFrame({
             t("company", lang): pending["customer"],
-            t("rcv_pending_amount", lang): pending["amount"].map(format_currency),
+            t("rcv_pending_amount", lang): pending["open_amount"].map(format_currency),
             t("liq_due_date", lang): pending["due_date"].dt.strftime("%Y-%m-%d"),
             t("rcv_days_past_due", lang): pending["days_past_due"].map(lambda d: f"{int(d)}"),
             t("rcv_planned_writeoff", lang): pending["write_off_planned_date"].dt.strftime("%Y-%m-%d").fillna("—"),
         })
         st.dataframe(table, use_container_width=True, hide_index=True)
+
+    written_off = df[df["invoice_status"] == "WRITTEN_OFF"].sort_values("invoice_date")
+    if not written_off.empty:
+        st.write("")
+        st.markdown(f'<div class="section-label">{t("rcv_wo_invoices_title", lang)}</div>', unsafe_allow_html=True)
+        table = pd.DataFrame({
+            t("company", lang): written_off["customer"],
+            t("rcv_invoice_date", lang): written_off["invoice_date"].dt.strftime("%Y-%m-%d"),
+            t("rcv_invoice_gross", lang): written_off["amount"].map(format_currency),
+            t("rcv_written_off_amt", lang): written_off["written_off_amount"].map(format_currency),
+            t("rcv_dividend", lang): written_off["paid_amount"].map(lambda v: format_currency(v) if v > 0 else "—"),
+        })
+        st.dataframe(table, use_container_width=True, hide_index=True)
+        if (written_off["paid_amount"] > 0).any():
+            st.caption(f"ℹ️ {t('rcv_wo_note', lang)}")
 
     st.write("")
     st.markdown(f'<div class="section-label">{t("rcv_write_offs", lang)}</div>', unsafe_allow_html=True)

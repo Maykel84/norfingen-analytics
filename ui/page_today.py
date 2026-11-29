@@ -85,6 +85,7 @@ def render(lang: str, theme: str) -> None:
         status_labels = {
             "PAID": t("inv_paid", lang), "OPEN": t("inv_open", lang),
             "OVERDUE": t("inv_overdue", lang), "WRITTEN_OFF": t("inv_written_off", lang),
+            "CREDITED": t("inv_credited", lang),
         }
         status_df["invoice_status"] = status_df["invoice_status"].map(status_labels)
         status_df["amount"] = status_df["amount"].map(format_currency)

@@ -1033,9 +1033,13 @@ def get_orders_window_stats(anchor_day: dt.date, days: int) -> dict:
 # the single source of truth — the same way `v_pl_monthly.is_partial` defines the open
 # month). It is NEVER read from orders.status, which is the generator's modelled intent
 # (WRITTEN_OFF from the day the order is created). View columns used here:
-# invoice_status (PAID | OPEN | OVERDUE | WRITTEN_OFF; WRITTEN_OFF only once the 7830
-# voucher exists), is_overdue, paid_date, paid_late, write_off_pending (bad debt decided,
-# voucher not booked yet: the invoice stays OVERDUE) and write_off_planned_date.
+# invoice_status (PAID | OPEN | OVERDUE | WRITTEN_OFF | CREDITED; WRITTEN_OFF only once
+# the 7830 voucher exists; CREDITED = a full credit note cancelled the invoice), is_overdue,
+# paid_date (day of the LAST instalment), paid_late, write_off_pending (bad debt decided,
+# voucher not booked yet: the invoice stays OVERDUE), write_off_planned_date and the
+# amounts gross_amount, credited_amount, paid_amount (principal), written_off_amount and
+# open_amount (= gross - credited - paid - written off = the invoice's share of ledger
+# account 1500), is_partially_paid and first_payment_date.
 # "Today" is the newest generated date, NOT the clock: the generator only runs on
 # weekdays, so the clock is routinely ahead of the data.
 _DATA_TODAY_CTE = """
@@ -1074,9 +1078,11 @@ def get_receivables(year: int | None = None) -> pd.DataFrame:
     date) with its status from v_invoice_status — the base for the Receivables page,
     which aggregates it in pandas (≈2k rows; one round trip).
 
-    amount is GROSS (incl. VAT), amount_net is excluding VAT: gross is what the customer
-    owes and what a write-off removes from receivables, net is what the write-off costs
-    (ledger 7830). due_date is the contractual date moved off a weekend (the rule the
+    amount is the invoice's GROSS face value (incl. VAT, before credit notes and payments),
+    amount_net the same excluding VAT. What is still owed is open_amount (never amount):
+    it is net of credit notes, instalments and write-offs and sums to ledger account 1500.
+    written_off_amount (gross) is less than amount when a claim in a bankruptcy estate
+    paid a dividend, which shows up as paid_amount on a WRITTEN_OFF row. due_date is the contractual date moved off a weekend (the rule the
     view's OVERDUE test uses); days_past_due is measured from it to the newest generated
     date (negative = not yet due). paid_late, paid_date, write_off_pending and
     write_off_planned_date come straight from the view."""
@@ -1092,11 +1098,13 @@ def get_receivables(year: int | None = None) -> pd.DataFrame:
         )
         SELECT o.id AS order_id, c.name AS customer, o.invoice_date,
                due.due_date, vis.paid_date,
-               SUM(ol.amount_currency) AS amount,
+               vis.gross_amount AS amount,
                SUM(ol.amount_excluding_vat_currency) AS amount_net,
                vis.invoice_status,
                (dtd.d - due.due_date) AS days_past_due,
-               vis.paid_late, vis.write_off_pending, vis.write_off_planned_date
+               vis.paid_late, vis.write_off_pending, vis.write_off_planned_date,
+               vis.credited_amount, vis.paid_amount, vis.written_off_amount, vis.open_amount,
+               vis.is_partially_paid, vis.first_payment_date
         FROM orders o
         JOIN customers c ON c.id = o.customer_id
         JOIN order_lines ol ON ol.order_id = o.id
@@ -1105,17 +1113,23 @@ def get_receivables(year: int | None = None) -> pd.DataFrame:
         CROSS JOIN data_today dtd
         WHERE o.invoice_date IS NOT NULL AND o.invoice_date <= dtd.d {year_clause}
         GROUP BY o.id, c.name, o.invoice_date, due.due_date, vis.paid_date, vis.invoice_status,
-                 dtd.d, vis.paid_late, vis.write_off_pending, vis.write_off_planned_date
+                 dtd.d, vis.paid_late, vis.write_off_pending, vis.write_off_planned_date,
+                 vis.gross_amount, vis.credited_amount, vis.paid_amount, vis.written_off_amount,
+                 vis.open_amount, vis.is_partially_paid, vis.first_payment_date
         ORDER BY o.invoice_date, o.id
     """
     df = run_query(sql, {"year": year} if year is not None else None)
-    for col in ("invoice_date", "due_date", "paid_date", "write_off_planned_date"):
+    for col in ("invoice_date", "due_date", "paid_date", "write_off_planned_date", "first_payment_date"):
         df[col] = pd.to_datetime(df[col])
-    for col in ("amount", "amount_net"):
+    for col in ("amount", "amount_net", "credited_amount", "paid_amount", "written_off_amount", "open_amount"):
         df[col] = df[col].astype(float)
     df["days_past_due"] = pd.to_numeric(df["days_past_due"].map(lambda d: getattr(d, "days", d)))
-    for col in ("paid_late", "write_off_pending"):
+    for col in ("paid_late", "write_off_pending", "is_partially_paid"):
         df[col] = df[col].map(lambda v: bool(v) if pd.notna(v) else False)
+    # net (ex VAT) share of what was written off: the claim part is not lost, so the net cost
+    # of a write-off is written_off_amount scaled by the invoice's own net/gross ratio
+    ratio = (df["amount_net"] / df["amount"]).where(df["amount"] != 0, 0.0)
+    df["written_off_net"] = (df["written_off_amount"] * ratio).round(2)
     return df
 
 

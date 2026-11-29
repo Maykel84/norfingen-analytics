@@ -184,6 +184,8 @@ def test_get_receivables_normalises_types():
         "paid_date": [None], "amount": ["125.00"], "amount_net": ["100.00"], "invoice_status": ["OVERDUE"],
         "days_past_due": [dt.timedelta(days=5)], "paid_late": [None], "write_off_pending": [True],
         "write_off_planned_date": ["2026-12-23"],
+        "credited_amount": ["0"], "paid_amount": ["25.00"], "written_off_amount": ["0"], "open_amount": ["100.00"],
+        "is_partially_paid": [True], "first_payment_date": ["2026-02-05"],
     })
     with patch.object(metrics, "run_query", return_value=raw):
         df = metrics.get_receivables(2026)
@@ -192,6 +194,9 @@ def test_get_receivables_normalises_types():
     assert df["paid_late"].dtype == bool and not df["paid_late"].iloc[0]
     assert df["write_off_pending"].dtype == bool and df["write_off_pending"].iloc[0]
     assert df["amount_net"].iloc[0] == 100.0
+    assert df["open_amount"].dtype == float and df["open_amount"].iloc[0] == 100.0
+    assert df["is_partially_paid"].dtype == bool and df["is_partially_paid"].iloc[0]
+    assert pd.api.types.is_datetime64_any_dtype(df["first_payment_date"])
     assert pd.api.types.is_datetime64_any_dtype(df["invoice_date"])
     assert pd.api.types.is_datetime64_any_dtype(df["write_off_planned_date"])
 
@@ -201,6 +206,8 @@ def test_invoice_status_queries_join_the_view_and_never_read_orders_status():
         "order_id": [1], "customer": ["A"], "invoice_date": ["2026-01-02"], "due_date": ["2026-02-02"],
         "paid_date": [None], "amount": ["1"], "amount_net": ["1"], "invoice_status": ["OPEN"],
         "days_past_due": [-3], "paid_late": [False], "write_off_pending": [False], "write_off_planned_date": [None],
+        "credited_amount": ["0"], "paid_amount": ["0"], "written_off_amount": ["0"], "open_amount": ["1"],
+        "is_partially_paid": [False], "first_payment_date": [None],
     })
     with patch.object(metrics, "run_query", return_value=raw) as rq:
         metrics.get_receivables()
@@ -487,3 +494,10 @@ def test_headcount_monthly_roster_vs_logging_hours_and_joiner_names():
     assert list(df["roster"]) == [2, 2, 3]
     assert list(df["logging_hours"]) == [1, 1, 2]
     assert df["joiners"].iloc[2] == "C Three" and df["joiners"].iloc[1] == ""
+
+
+def test_receivables_outstanding_uses_open_amount_not_gross():
+    sql_src = "".join(
+        line for line in open(metrics.__file__).read().split("def get_receivables", 1)[1].split("def get_write_offs_by_month")[0]
+    )
+    assert "vis.open_amount" in sql_src and "vis.gross_amount AS amount" in sql_src
