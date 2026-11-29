@@ -4,6 +4,7 @@ import streamlit as st
 
 from semantic.metrics import (
     get_bank_balance_daily, get_cogs_payables, get_financing_structure, get_owner_loan_monthly,
+    get_supplier_ledger_reconciliation,
     get_partial_month_starts, get_partial_months_in_range, get_vat_monthly, get_vat_settlements,
 )
 from ui.charts import CATEGORICAL, CHROME, line_over_time, stacked_bar_over_time
@@ -184,6 +185,16 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     cols = st.columns(2)
     with cols[0]:
         kpi_tile(t("liq_cogs_unpaid", lang), format_currency(unpaid_cogs["amount_gross"].sum()), theme)
+    rec = get_supplier_ledger_reconciliation()
+    docs = rec["unpaid_invoices"] + rec["unpaid_cogs"]
+    if abs(rec["ledger_2400"] - docs) <= 0.05:
+        as_of_2400 = f"{rec['as_of']:%Y-%m-%d}"
+        st.caption("✓ " + t("sup_reconciled", lang).format(
+            ledger=format_currency(rec["ledger_2400"]), inv=format_currency(rec["unpaid_invoices"]),
+            cogs=format_currency(rec["unpaid_cogs"]), date=as_of_2400))
+    else:
+        st.warning(t("sup_not_reconciled", lang).format(
+            ledger=format_currency(rec["ledger_2400"]), docs=format_currency(docs), diff=format_currency(rec["ledger_2400"] - docs)))
     # three accruals per account and month (one per supplier): offer a supplier filter,
     # keep the table sorted by accrual date (newest first, as the query returns it)
     all_label = t("all_suppliers", lang)
@@ -205,5 +216,17 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
             t("status", lang): cogs_view["status"].map({"PAID": t("paid", lang), "UNPAID": t("unpaid", lang)}),
             t("liq_paid_date", lang): _date(cogs_view["paid_date"]),
         })
+        # foreign-currency columns: "—" for NOK documents, never summed across currencies
+        foreign = cogs_view["currency"] != "NOK"
+        if foreign.any():
+            dash = lambda ser, fmt: ser.map(lambda v: fmt(v) if pd.notna(v) else "—").where(foreign, "—")  # noqa: E731
+            pos = list(tbl.columns).index(t("liq_gross", lang)) + 1  # foreign columns sit right after Gross
+            tbl.insert(pos, t("fx_currency", lang), cogs_view["currency"].where(foreign, "—"))
+            tbl.insert(pos + 1, t("fx_foreign_amount", lang), dash(cogs_view["foreign_amount"], lambda v: f"{v:,.2f}".replace(",", " ")))
+            tbl.insert(pos + 2, t("fx_rate", lang), dash(cogs_view["exchange_rate"], lambda v: f"{v:.4f}"))
+            tbl.insert(pos + 3, t("fx_rate_date", lang), _date(cogs_view["rate_date"]).where(foreign, "—"))
+            tbl[t("fx_paid_nok", lang)] = dash(cogs_view["paid_amount_nok"], format_currency)
+            tbl[t("fx_difference", lang)] = dash(cogs_view["fx_difference"], format_currency)
         st.write("")
         st.dataframe(tbl, use_container_width=True, hide_index=True, height=420)
+        st.caption(f"ℹ️ {t('fx_table_note', lang)}")

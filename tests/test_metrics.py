@@ -544,3 +544,28 @@ def test_get_customer_payments_splits_principal_and_interest_and_measures_latene
     assert df["days_late"].tolist() == [18, 28]
     sql = rq.call_args.args[0]
     assert "'INCOMING'" in sql and "v_invoice_status" in sql and "voucher_number" not in sql
+
+
+# --- Foreign-currency supplier documents (round 4 step 5A) ------------------------
+
+def test_cogs_payables_fx_difference_only_for_paid_documents():
+    raw = pd.DataFrame({
+        "payable_id": [1, 2], "accrual_date": ["2025-01-31"] * 2, "payment_due_date": ["2025-02-28"] * 2,
+        "supplier": ["Microsoft", "Other"], "account_number": [4291, 4292], "description": ["a", "b"],
+        "amount_net": ["80", "80"], "vat_amount": ["20", "20"], "amount_gross": ["100.00", "100.00"],
+        "status": ["PAID", "UNPAID"], "paid_date": ["2025-02-27", None], "currency": ["USD", "NOK"],
+        "foreign_amount": ["9.5", None], "exchange_rate": ["10.5", None], "rate_date": ["2025-01-30", None],
+        "paid_amount_nok": ["101.25", None],
+    })
+    with patch.object(metrics, "run_query", return_value=raw):
+        df = metrics.get_cogs_payables()
+    assert df.loc[0, "fx_difference"] == pytest.approx(1.25)
+    assert pd.isna(df.loc[1, "fx_difference"])
+
+
+def test_supplier_ledger_reconciliation_types():
+    raw = pd.DataFrame({"ledger_2400": ["10"], "unpaid_invoices": ["4"], "unpaid_cogs": ["6"], "as_of": [dt.date(2026, 11, 20)]})
+    with patch.object(metrics, "run_query", return_value=raw) as rq:
+        r = metrics.get_supplier_ledger_reconciliation()
+    assert r["ledger_2400"] == 10.0 and r["unpaid_invoices"] + r["unpaid_cogs"] == 10.0
+    assert "2400" in rq.call_args.args[0]

@@ -671,14 +671,17 @@ def get_supplier_spend(date_range: tuple | None = None) -> pd.DataFrame:
     where_sql, params = _date_range_clause(date_range, "src.d")
     sql = f"""
         WITH src AS (
-            SELECT supplier_id, invoice_date AS d, amount_excluding_vat_currency AS amount, status
+            SELECT supplier_id, invoice_date AS d, amount_excluding_vat_currency AS amount, status,
+                   COALESCE(currency, 'NOK') AS currency
             FROM supplier_invoices
             UNION ALL
-            SELECT supplier_id, accrual_date AS d, amount_excluding_vat_currency AS amount, status
+            SELECT supplier_id, accrual_date AS d, amount_excluding_vat_currency AS amount, status,
+                   COALESCE(currency, 'NOK') AS currency
             FROM cogs_payables
         )
         SELECT
             s.name AS supplier,
+            STRING_AGG(DISTINCT src.currency, ', ' ORDER BY src.currency) AS currency,
             COUNT(*) AS invoice_count,
             SUM(src.amount) AS spend,
             SUM(CASE WHEN src.status = 'UNPAID' THEN src.amount ELSE 0 END) AS unpaid_amount
@@ -1351,18 +1354,36 @@ def get_cogs_payables() -> pd.DataFrame:
         SELECT cp.id AS payable_id, cp.accrual_date, cp.payment_due_date, s.name AS supplier,
                cp.account_number, cp.description,
                cp.amount_excluding_vat_currency AS amount_net, cp.vat_amount_currency AS vat_amount,
-               cp.amount_currency AS amount_gross, cp.status, b.date AS paid_date
+               cp.amount_currency AS amount_gross, cp.status, b.date AS paid_date,
+               COALESCE(cp.currency, 'NOK') AS currency, cp.foreign_amount, cp.exchange_rate, cp.rate_date,
+               b.amount AS paid_amount_nok
         FROM cogs_payables cp
         JOIN suppliers s ON s.id = cp.supplier_id
         LEFT JOIN bank_transactions b ON b.cogs_payable_id = cp.id AND b.transaction_type = 'OUTGOING'
         ORDER BY cp.accrual_date DESC, cp.id DESC
     """
     df = run_query(sql)
-    for col in ("accrual_date", "payment_due_date", "paid_date"):
+    for col in ("accrual_date", "payment_due_date", "paid_date", "rate_date"):
         df[col] = pd.to_datetime(df[col])
-    for col in ("amount_net", "vat_amount", "amount_gross"):
+    for col in ("amount_net", "vat_amount", "amount_gross", "foreign_amount", "exchange_rate", "paid_amount_nok"):
         df[col] = df[col].astype(float)
+    # realised exchange difference = NOK that left the bank - NOK booked (loss > 0); only for paid foreign documents
+    df["fx_difference"] = (df["paid_amount_nok"] - df["amount_gross"]).where(df["paid_amount_nok"].notna()).round(2)
     return df
+
+
+def get_supplier_ledger_reconciliation() -> dict:
+    """Supplier ledger (account 2400, credit balance) against the unpaid purchase invoices and the
+    unpaid COGS payables at their BOOKED NOK gross. They agree except around 31 December, when the
+    year-end revaluation voucher moves 2400 by the exchange effect until the January reversal."""
+    row = run_query("""
+        SELECT
+            (SELECT COALESCE(-SUM(amount), 0) FROM postings WHERE account_number = 2400) AS ledger_2400,
+            (SELECT COALESCE(SUM(amount_currency), 0) FROM supplier_invoices WHERE status = 'UNPAID') AS unpaid_invoices,
+            (SELECT COALESCE(SUM(amount_currency), 0) FROM cogs_payables WHERE status = 'UNPAID') AS unpaid_cogs,
+            (SELECT COALESCE(MAX(date), CURRENT_DATE) FROM postings WHERE account_number = 2400) AS as_of
+    """).iloc[0]
+    return {k: (row[k] if k == "as_of" else float(row[k])) for k in row.index}
 
 
 # --- profitability (step D) -------------------------------------------------

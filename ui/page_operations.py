@@ -64,7 +64,7 @@ def _suppliers_section(lang: str, theme: str, date_range: tuple | None) -> None:
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     table = df.rename(
         columns={
-            "supplier": t("supplier", lang), "invoice_count": t("invoice_count", lang),
+            "supplier": t("supplier", lang), "currency": t("sup_currency_col", lang), "invoice_count": t("invoice_count", lang),
             "spend": t("spend", lang), "unpaid_amount": t("unpaid", lang),
         }
     )
