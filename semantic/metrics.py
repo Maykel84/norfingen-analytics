@@ -472,6 +472,44 @@ def get_fx_differences_yearly() -> pd.DataFrame:
     return df
 
 
+def get_fx_documents() -> pd.DataFrame:
+    """Supplier documents in a foreign currency (USD: Microsoft, EUR: Crayon): purchase invoices and
+    COGS payables. gross_nok is the booked NOK gross; paid_nok the NOK that left the bank (payment is
+    made in the foreign amount at the rate of the day before the PAYMENT day); fx_difference =
+    paid - booked (loss positive). Foreign amounts must never be summed across currencies."""
+    sql = """
+        SELECT 'invoice' AS source, si.id AS doc_id, s.name AS supplier, si.invoice_date AS doc_date,
+               si.currency, si.foreign_amount, si.exchange_rate, si.rate_date,
+               si.amount_currency AS gross_nok, si.status, b.date AS paid_date, b.amount AS paid_nok
+        FROM supplier_invoices si JOIN suppliers s ON s.id = si.supplier_id
+        LEFT JOIN bank_transactions b ON b.supplier_invoice_id = si.id AND b.transaction_type = 'OUTGOING'
+        WHERE si.currency IS NOT NULL
+        UNION ALL
+        SELECT 'cogs', cp.id, s.name, cp.accrual_date,
+               cp.currency, cp.foreign_amount, cp.exchange_rate, cp.rate_date,
+               cp.amount_currency, cp.status, b.date, b.amount
+        FROM cogs_payables cp JOIN suppliers s ON s.id = cp.supplier_id
+        LEFT JOIN bank_transactions b ON b.cogs_payable_id = cp.id AND b.transaction_type = 'OUTGOING'
+        WHERE cp.currency IS NOT NULL
+        ORDER BY doc_date DESC, doc_id DESC
+    """
+    df = run_query(sql)
+    for col in ("doc_date", "rate_date", "paid_date"):
+        df[col] = pd.to_datetime(df[col])
+    for col in ("foreign_amount", "exchange_rate", "gross_nok", "paid_nok"):
+        df[col] = df[col].astype(float)
+    df["fx_difference"] = (df["paid_nok"] - df["gross_nok"]).where(df["paid_nok"].notna()).round(2)
+    return df
+
+
+def get_fx_rates() -> pd.DataFrame:
+    """Norges Bank daily spot rates (ref_currencies): currency, rate_date, nok_per_unit."""
+    df = run_query("SELECT currency, rate_date, nok_per_unit FROM ref_currencies ORDER BY currency, rate_date")
+    df["rate_date"] = pd.to_datetime(df["rate_date"])
+    df["nok_per_unit"] = df["nok_per_unit"].astype(float)
+    return df
+
+
 def snap_to_full_months(date_range: tuple) -> tuple | None:
     """Align a (start, end) range to whole months for profit/cost/margin: start
     moves to the 1st of its month, end to the last day of its month, then end is

@@ -22,6 +22,7 @@ from ui.charts import (
     CATEGORICAL, SEQUENTIAL, absence_colors, bar_breakdown, donut_chart, grouped_bar_compare, line_over_time, step_lines,
 )
 from ui.components import format_currency, format_int
+from ui import page_currency
 from ui.i18n import t, t_account, t_department, t_employment_type
 
 
@@ -322,12 +323,12 @@ def _lifecycle_section(lang: str, theme: str, date_range: tuple | None) -> None:
 
 _SECTION_KEYS = [
     "products", "suppliers", "staffing", "utilization",
-    "cost_by_account", "payroll", "cash_flow", "lifecycle",
+    "cost_by_account", "payroll", "cash_flow", "lifecycle", "currency",
 ]
 _SECTION_LABEL_KEYS = {
     "products": "products_services", "suppliers": "suppliers", "staffing": "staffing",
     "utilization": "utilization", "cost_by_account": "cost_by_account", "payroll": "payroll",
-    "cash_flow": "cash_flow", "lifecycle": "lifecycle_events",
+    "cash_flow": "cash_flow", "lifecycle": "lifecycle_events", "currency": "fxp_title",
 }
 
 
@@ -364,6 +365,8 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
             _products_section(lang, theme, date_range)
         elif selected == "suppliers":
             _suppliers_section(lang, theme, date_range)
+        elif selected == "currency":
+            page_currency.render(lang, theme, selected_year)
         elif selected == "staffing":
             _staffing_section(lang, theme)
         elif selected == "utilization":

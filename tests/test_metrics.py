@@ -569,3 +569,17 @@ def test_supplier_ledger_reconciliation_types():
         r = metrics.get_supplier_ledger_reconciliation()
     assert r["ledger_2400"] == 10.0 and r["unpaid_invoices"] + r["unpaid_cogs"] == 10.0
     assert "2400" in rq.call_args.args[0]
+
+
+def test_fx_documents_union_and_difference():
+    raw = pd.DataFrame({
+        "source": ["invoice", "cogs"], "doc_id": [1, 2], "supplier": ["MS", "Crayon"],
+        "doc_date": ["2025-01-31"] * 2, "currency": ["USD", "EUR"], "foreign_amount": ["10", "20"],
+        "exchange_rate": ["10", "11"], "rate_date": ["2025-01-30"] * 2, "gross_nok": ["100", "220"],
+        "status": ["PAID", "UNPAID"], "paid_date": ["2025-02-10", None], "paid_nok": ["99.5", None],
+    })
+    with patch.object(metrics, "run_query", return_value=raw) as rq:
+        df = metrics.get_fx_documents()
+    sql = rq.call_args.args[0]
+    assert "supplier_invoices" in sql and "cogs_payables" in sql and "currency IS NOT NULL" in sql
+    assert df.loc[0, "fx_difference"] == pytest.approx(-0.5) and pd.isna(df.loc[1, "fx_difference"])
