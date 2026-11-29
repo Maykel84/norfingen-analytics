@@ -530,3 +530,17 @@ def test_get_credit_notes_normalises_types_and_share_is_of_invoiced_revenue():
         share = metrics.get_credit_share_yearly()
     row = share[share["year"] == 2025].iloc[0]  # Nov + Dec: revenue 200, credited 3
     assert row["share_pct"] == pytest.approx(3 / 203 * 100)
+
+
+def test_get_customer_payments_splits_principal_and_interest_and_measures_lateness():
+    raw = pd.DataFrame({
+        "payment_id": [1, 2], "payment_date": ["2026-02-20", "2026-03-02"], "order_id": [5, 5], "customer": ["A", "A"],
+        "amount": ["60.00", "40.50"], "interest_amount": ["0", "0.50"], "invoice_date": ["2026-01-02", "2026-01-02"],
+        "due_date": ["2026-02-02", "2026-02-02"], "invoice_status": ["PAID", "PAID"],
+    })
+    with patch.object(metrics, "run_query", return_value=raw) as rq:
+        df = metrics.get_customer_payments()
+    assert df["principal_amount"].tolist() == [60.0, 40.0]  # amount = principal + interest
+    assert df["days_late"].tolist() == [18, 28]
+    sql = rq.call_args.args[0]
+    assert "'INCOMING'" in sql and "v_invoice_status" in sql and "voucher_number" not in sql

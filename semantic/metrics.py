@@ -1152,6 +1152,37 @@ def get_receivables(year: int | None = None) -> pd.DataFrame:
     return df
 
 
+def get_customer_payments() -> pd.DataFrame:
+    """One row per customer receipt on an invoice (bank_transactions INCOMING with an order_id; the
+    two 2019 capital/loan injections have none) — the Platnosci_klientow sheet. amount = principal
+    + interest_amount (default interest, ledger 8050, a financial income below EBIT); an invoice
+    can have two rows (instalments). due_date is the contractual date moved off a weekend, the
+    same rule as get_receivables(); days_late is payment date minus due_date (<= 0 = on time).
+    Never use `amount` as an invoice amount: it includes the interest."""
+    df = run_query("""
+        SELECT b.id AS payment_id, b.date AS payment_date, b.order_id, c.name AS customer,
+               b.amount, COALESCE(b.interest_amount, 0) AS interest_amount,
+               o.invoice_date,
+               o.invoice_date + o.invoices_due_in
+                 + CASE EXTRACT(ISODOW FROM o.invoice_date + o.invoices_due_in)
+                       WHEN 6 THEN 2 WHEN 7 THEN 1 ELSE 0 END AS due_date,
+               vis.invoice_status
+        FROM bank_transactions b
+        JOIN orders o ON o.id = b.order_id
+        JOIN customers c ON c.id = o.customer_id
+        JOIN v_invoice_status vis ON vis.order_id = b.order_id
+        WHERE b.transaction_type = 'INCOMING'
+        ORDER BY b.order_id, b.date, b.id
+    """).copy()
+    for col in ("payment_date", "invoice_date", "due_date"):
+        df[col] = pd.to_datetime(df[col])
+    for col in ("amount", "interest_amount"):
+        df[col] = df[col].astype(float)
+    df["principal_amount"] = (df["amount"] - df["interest_amount"]).round(2)
+    df["days_late"] = (df["payment_date"] - df["due_date"]).dt.days
+    return df
+
+
 def get_credit_notes() -> pd.DataFrame:
     """Every credit note (32 today) with its customer and the invoice it corrects. A note is
     issued after the invoice and before the customer pays, so the customer pays the reduced

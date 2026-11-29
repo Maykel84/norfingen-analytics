@@ -1,8 +1,8 @@
 import pandas as pd
 import streamlit as st
 
-from semantic.metrics import get_receivables, get_write_offs_by_month
-from ui.charts import CATEGORICAL, CHROME, bar_breakdown, donut_chart, line_over_time
+from semantic.metrics import get_customer_payments, get_receivables, get_write_offs_by_month
+from ui.charts import CATEGORICAL, CHROME, bar_breakdown, donut_chart, line_over_time, pct_bars
 from ui.components import format_currency, format_int, kpi_tile
 from ui.i18n import t
 from ui.theme import PALETTE, tokens
@@ -199,6 +199,7 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     st.markdown(f'<div class="section-label">{t("rcv_write_offs", lang)}</div>', unsafe_allow_html=True)
     if write_offs.empty:
         st.caption(t("rcv_no_write_offs", lang))
+        _payment_behaviour(df, selected_year, lang, theme)
         return
     # continuous monthly axis (zero months included) so the running total reads as a staircase
     end = max(write_offs["period"].max(), df["invoice_date"].max().to_period("M").to_timestamp())
@@ -215,3 +216,108 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     )
     fig.update_layout(height=380)
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    _payment_behaviour(df, selected_year, lang, theme)
+
+
+def _payment_behaviour(df: pd.DataFrame, selected_year: int | None, lang: str, theme: str) -> None:
+    """How customers pay: delay distribution, late share per year, chronic late payers,
+    instalments and default-interest income. Built from the customer receipts
+    (get_customer_payments) joined with the invoice status. Scoped by the global year on the
+    payment date; the per-year charts always show every year."""
+    pay = get_customer_payments()
+    if pay.empty:
+        return
+    st.write("")
+    st.markdown(f'<div class="section-label">{t("pb_title", lang)}</div>', unsafe_allow_html=True)
+
+    # one row per PAID invoice: its last payment decides whether (and by how much) it was late
+    last = pay[pay["invoice_status"] == "PAID"].groupby("order_id").tail(1).copy()
+    last["late"] = last["days_late"] > 0
+    in_scope = last[last["payment_date"].dt.year == selected_year] if selected_year is not None else last
+    pay_view = pay[pay["payment_date"].dt.year == selected_year] if selected_year is not None else pay
+    late = in_scope[in_scope["late"]]
+    per_invoice = pay.groupby("order_id").agg(n=("payment_id", "count"), first=("payment_date", "min"))
+    two = per_invoice[per_invoice["n"] == 2]
+    interest_rows = pay_view[pay_view["interest_amount"] > 0]
+
+    cols = st.columns(5)
+    with cols[0]:
+        kpi_tile(t("pb_late_share", lang), f"{len(late) / len(in_scope) * 100:.1f}%" if len(in_scope) else "—", theme,
+                 note=t("pb_late_share_note", lang).format(n=f"{len(late):,}", total=f"{len(in_scope):,}"))
+    with cols[1]:
+        kpi_tile(t("pb_avg_delay", lang), t("pb_days", lang).format(n=f"{late['days_late'].mean():.1f}") if len(late) else "—",
+                 theme, note=t("pb_avg_delay_note", lang).format(median=f"{late['days_late'].median():.0f}") if len(late) else None)
+    with cols[2]:
+        view_late = df[df["order_id"].isin(in_scope["order_id"])]["paid_late"].sum()  # the view's own flag: > 7 days
+        kpi_tile(t("rcv_paid_late_count", lang), format_int(int(view_late)), theme,
+                 note=">7 " + t("rcv_days_past_due", lang).lower())
+    with cols[3]:
+        kpi_tile(t("pb_instalments", lang), format_int(len(two[two["first"].dt.year == selected_year]) if selected_year is not None else len(two)),
+                 theme, note=t("pb_instalments_note", lang))
+    with cols[4]:
+        kpi_tile(t("pb_interest", lang), format_currency(pay_view["interest_amount"].sum()), theme,
+                 note=t("pb_interest_note", lang).format(n=len(interest_rows)))
+    st.caption(f"ℹ️ {t('pb_basis_note', lang)}")
+
+    st.write("")
+    left, right = st.columns(2)
+    with left:
+        st.markdown(f'<div class="section-label">{t("pb_distribution", lang)}</div>', unsafe_allow_html=True)
+        d = in_scope["days_late"]
+        buckets = [("pb_on_time", int((d <= 0).sum())), ("pb_1_7", int(((d > 0) & (d <= 7)).sum())),
+                   ("pb_8_14", int(((d > 7) & (d <= 14)).sum())), ("pb_15_plus", int((d > 14).sum()))]
+        frame = pd.DataFrame({"bucket": [t(k, lang) for k, _ in buckets], "n": [n for _, n in buckets]})
+        fig = bar_breakdown(frame, "bucket", "n", None, "", theme, color_scale="sage",
+                            x_title=t("pb_distribution", lang), y_title=t("pb_invoices", lang))
+        fig.update_layout(height=340)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    with right:
+        st.markdown(f'<div class="section-label">{t("pb_late_by_year", lang)}</div>', unsafe_allow_html=True)
+        by_year = last.groupby(last["payment_date"].dt.year)["late"].agg(["sum", "count"]).reset_index(names="year")
+        by_year["share"] = by_year["sum"] / by_year["count"] * 100
+        fig = pct_bars(by_year, "year", "share", theme, x_title=t("year", lang), y_title="%")
+        fig.update_layout(height=340)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+    st.write("")
+    tl, tr = st.columns(2)
+    with tl:
+        st.markdown(f'<div class="section-label">{t("pb_chronic", lang)}</div>', unsafe_allow_html=True)
+        agg = in_scope.groupby("customer").agg(paid=("order_id", "count"), late=("late", "sum")).reset_index()
+        delay = in_scope[in_scope["late"]].groupby("customer")["days_late"].mean()
+        agg["avg"] = agg["customer"].map(delay)
+        agg["pct"] = agg["late"] / agg["paid"] * 100
+        agg = agg[(agg["paid"] >= 5) & (agg["late"] > 0)].sort_values(["pct", "late"], ascending=False).head(10)
+        table = pd.DataFrame({
+            t("company", lang): agg["customer"], t("pb_late_pct", lang): agg["pct"].map(lambda v: f"{v:.0f}%"),
+            t("pb_late_n", lang): agg["late"].astype(int), t("pb_paid_n", lang): agg["paid"],
+            t("pb_avg_days", lang): agg["avg"].map(lambda v: f"{v:.1f}"),
+        })
+        st.dataframe(table, use_container_width=True, hide_index=True)
+    with tr:
+        st.markdown(f'<div class="section-label">{t("pb_interest_title", lang)}</div>', unsafe_allow_html=True)
+        by = pay.groupby(pay["payment_date"].dt.year)["interest_amount"].sum().rename_axis("year").reset_index()
+        fig = bar_breakdown(by.assign(year=by["year"].astype(str)), "year", "interest_amount", None, "", theme,
+                            value_suffix=" kr", x_title=t("year", lang), y_title=t("amount", lang))
+        fig.update_xaxes(type="category")
+        fig.update_layout(height=340)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        st.caption(f"ℹ️ {t('pb_interest_note_fin', lang)}")
+
+    inst = pay[pay["order_id"].isin(two.index)]
+    if selected_year is not None:
+        inst = inst[inst["order_id"].isin(two.index[two["first"].dt.year == selected_year])]
+    if not inst.empty:
+        st.write("")
+        st.markdown(f'<div class="section-label">{t("pb_instalments_title", lang)}</div>', unsafe_allow_html=True)
+        first = inst.groupby("order_id").nth(0).set_index("order_id")
+        second = inst.groupby("order_id").nth(1).set_index("order_id")
+        gross = df.set_index("order_id")["amount"]
+        table = pd.DataFrame({
+            t("company", lang): first["customer"],
+            t("pb_invoice_gross", lang): gross.reindex(first.index).map(format_currency),
+            t("pb_first", lang): first["payment_date"].dt.strftime("%Y-%m-%d") + " · " + first["principal_amount"].map(format_currency),
+            t("pb_second", lang): second["payment_date"].dt.strftime("%Y-%m-%d") + " · " + second["principal_amount"].map(format_currency),
+            t("pb_gap_days", lang): (second["payment_date"] - first["payment_date"]).dt.days,
+        }).sort_index(ascending=False)
+        st.dataframe(table, use_container_width=True, hide_index=True)
