@@ -40,6 +40,7 @@ MEASURES = {
     "profit": "Profit",
     "margin_pct": "Margin %",
     "order_count": "Orders",
+    "credit_notes": "Credit notes",
 }
 
 # Size band is derived (no size column exists): lifetime-revenue terciles

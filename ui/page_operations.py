@@ -49,6 +49,7 @@ def _products_section(lang: str, theme: str, date_range: tuple | None) -> None:
     )
     table[t("revenue", lang)] = table[t("revenue", lang)].map(format_currency)
     st.dataframe(table.drop(columns=["billing_model"]), use_container_width=True, hide_index=True)
+    st.caption(f"ℹ️ {t('prod_gross_note', lang)}")
 
 
 def _suppliers_section(lang: str, theme: str, date_range: tuple | None) -> None:

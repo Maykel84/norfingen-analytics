@@ -12,15 +12,16 @@ from ui.i18n import t
 from ui.theme import tokens
 
 
-_EXTRA_SERIES = ("ebitda", "depreciation", "financial_result", "tax", "net_result")
+_EXTRA_SERIES = ("ebitda", "depreciation", "financial_result", "tax", "net_result", "credit_notes")
 
 
 def _ratio_strip(totals: dict, lang: str, theme: str) -> None:
-    """EBIT margin, net margin and client count in one card, three columns with thin dividers."""
+    """EBIT margin, net margin, credit notes and client count in one card, four columns with thin dividers."""
     tk = tokens(theme)
     items = (
         (t("margin_pct", lang), format_pct(totals["margin_pct"])),
         (t("net_margin_pct", lang), format_pct(totals["net_margin_pct"])),
+        (t("credit_notes", lang), format_currency(totals["credit_notes"])),
         (t("client_count", lang), f"{totals['company_count']:,}"),
     )
     label_css = (
@@ -68,6 +69,7 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         # Say what the two result lines are: EBIT (operating result) and the net result after
         # financial items and income tax — both from v_pl_monthly, full months only.
         st.caption(t("profit_definition", lang))
+        st.caption(t("revenue_net_note", lang))
         st.caption(t("fin_items_note", lang).format(
             fin=format_currency(totals["financial_result"]), tax=format_currency(totals["tax"]),
         ))

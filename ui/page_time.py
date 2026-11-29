@@ -16,6 +16,7 @@ FORMATTERS = {
     "cost": format_currency,
     "profit": format_currency,
     "order_count": format_int,
+    "credit_notes": format_currency,
     "margin_pct": format_pct,
 }
 
@@ -25,7 +26,7 @@ PERIOD_TO_GRANULARITY = {"month": "month", "quarter": "quarter", "year": "year",
 # only measurable whole-company or by time period/cost bucket, never broken
 # down by a customer-attribute dimension. See README's "Cost attribution".
 CUSTOMER_ATTR_DIMS = {"company", "location", "segment", "nace_name"}
-BREAKDOWN_SAFE_MEASURES = {"revenue", "order_count"}
+BREAKDOWN_SAFE_MEASURES = {"revenue", "order_count", "credit_notes"}
 
 
 def render(lang: str, theme: str, selected_year: int | None) -> None:
@@ -109,7 +110,7 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         is_custom = st.session_state.period_type == "custom"
         totals = get_measure("profit", group_by=[], date_range=snapped, filters=filters) if snapped else None
         exact = get_measure("profit", group_by=[], date_range=date_range_param, filters=filters) if is_custom else None
-        exact_measures = ("revenue", "order_count") if is_custom else ()
+        exact_measures = ("revenue", "order_count", "credit_notes") if is_custom else ()
         kpi_cols = st.columns(len(selected_measures))
         for i, m in enumerate(selected_measures):
             source = exact if m in exact_measures else totals

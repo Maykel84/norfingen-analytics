@@ -543,9 +543,20 @@ TRANSLATIONS = {
         "no": "Valgt periode inneholder ingen hel måned ennå, så kostnad, resultat og margin er utilgjengelig.",
     },
     "fin_items_note": {
-        "en": "Between EBIT and the net result: financial result {fin} (interest on the owner loan, accounts 8xxx) and income tax {tax}.",
-        "pl": "Między EBIT a wynikiem netto: wynik finansowy {fin} (odsetki od pożyczki właściciela, konta 8xxx) i podatek dochodowy {tax}.",
-        "no": "Mellom EBIT og nettoresultat: finansresultat {fin} (renter på eierlånet, konto 8xxx) og skattekostnad {tax}.",
+        "en": "Between EBIT and the net result: financial result {fin} (owner-loan interest is a cost, default interest received from customers an income; accounts 8xxx) and income tax {tax}.",
+        "pl": "Między EBIT a wynikiem netto: wynik finansowy {fin} (odsetki od pożyczki właściciela to koszt, odsetki za zwłokę od klientów to przychód; konta 8xxx) i podatek dochodowy {tax}.",
+        "no": "Mellom EBIT og nettoresultat: finansresultat {fin} (renter på eierlånet er en kostnad, forsinkelsesrenter fra kunder en inntekt; konto 8xxx) og skattekostnad {tax}.",
+    },
+    "revenue_net_note": {
+        "en": "Revenue is net of credit notes (booked in the month of the credit date); the margins use this net revenue. Credit notes shows the net amount credited in the period.",
+        "pl": "Przychód jest po pomniejszeniu o noty kredytowe (księgowane w miesiącu daty noty); marże liczone są od tego przychodu netto. „Noty kredytowe” to kwota netto skorygowana w okresie.",
+        "no": "Inntekt er netto etter kreditnotaer (bokført i måneden for kreditdatoen); marginene bruker denne nettoinntekten. Kreditnotaer viser nettobeløpet kreditert i perioden.",
+    },
+    "credit_notes": {"en": "Credit notes", "pl": "Noty kredytowe", "no": "Kreditnotaer"},
+    "prod_gross_note": {
+        "en": "Product revenue is the invoiced amount before credit notes: a credit note is not tied to a product, so the total here is higher than the Revenue on Overview by the credit notes.",
+        "pl": "Przychód wg produktów to kwota zafakturowana przed notami kredytowymi: nota nie jest przypisana do produktu, więc suma jest wyższa niż Przychód na Przeglądzie o wartość not.",
+        "no": "Produktinntekt er fakturert beløp før kreditnotaer: en kreditnota er ikke knyttet til et produkt, så summen her er høyere enn Inntekt på Oversikt med kreditnotaene.",
     },
     "profit_definition": {
         "en": "EBIT = operating result: revenue − COGS − payroll − operating costs including depreciation (accounts 4000–7999), before financial items and tax. Net result = EBIT + financial result − income tax.",

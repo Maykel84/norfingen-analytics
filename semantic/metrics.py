@@ -102,6 +102,23 @@ def _date_range_clause(date_range: tuple | None, date_column: str) -> tuple[str,
     )
 
 
+# Revenue rows: invoice lines by order date MINUS credit notes by credit date. The ledger and
+# v_pl_monthly book revenue net of credit notes (in the month of the credit date), so a revenue
+# figure built from order_lines alone is too high by exactly v_pl_monthly.credit_notes. The
+# subquery is aliased `o` and keeps the column names the queries below already use (id,
+# order_date, customer_id); `amount` is signed (credit notes negative), `credited` is the
+# positive credited net amount of a credit-note row (0 on invoice rows), and id is NULL on
+# credit-note rows so COUNT(DISTINCT o.id) still counts orders only.
+_REVENUE_ROWS = """(
+        SELECT o.id AS id, o.order_date AS order_date, o.customer_id AS customer_id,
+               ol.amount_excluding_vat_currency AS amount, 0::numeric AS credited
+        FROM orders o JOIN order_lines ol ON ol.order_id = o.id
+        UNION ALL
+        SELECT NULL::integer, cn.credit_date, cn.customer_id, -cn.net_amount, cn.net_amount
+        FROM credit_notes cn
+    )"""
+
+
 def _fetch_revenue(
     group_by: list[str],
     granularity: str | None,
@@ -117,8 +134,9 @@ def _fetch_revenue(
         select_cols.insert(0, f"{period} AS period")
         group_cols.insert(0, period)
 
-    select_cols.append("SUM(ol.amount_excluding_vat_currency) AS revenue")
+    select_cols.append("SUM(o.amount) AS revenue")
     select_cols.append("COUNT(DISTINCT o.id) AS order_count")
+    select_cols.append("SUM(o.credited) AS credit_notes")
 
     where_sql, where_params = _date_range_clause(date_range, "o.order_date")
     filt_sql, filt_params = _build_filters(filters, _REVENUE_DIM_COLUMNS)
@@ -127,8 +145,7 @@ def _fetch_revenue(
 
     sql = f"""
         SELECT {', '.join(select_cols)}
-        FROM orders o
-        JOIN order_lines ol ON ol.order_id = o.id
+        FROM {_REVENUE_ROWS} o
         JOIN customers c ON c.id = o.customer_id
         WHERE 1=1 {where_sql} {filt_sql}
         {group_clause}
@@ -229,8 +246,9 @@ def _fetch_revenue_cost_combined(
     if period_rev:
         revenue_select.insert(0, f"{period_rev} AS period")
         revenue_group.insert(0, period_rev)
-    revenue_select.append("SUM(ol.amount_excluding_vat_currency) AS revenue")
+    revenue_select.append("SUM(o.amount) AS revenue")
     revenue_select.append("COUNT(DISTINCT o.id) AS order_count")
+    revenue_select.append("SUM(o.credited) AS credit_notes")
     rev_where_sql, rev_where_params = _date_range_clause(date_range, "o.order_date")
     rev_filt_sql, rev_filt_params = _build_filters(filters, _REVENUE_DIM_COLUMNS)
     revenue_group_clause = f"GROUP BY {', '.join(revenue_group)}" if revenue_group else ""
@@ -266,14 +284,13 @@ def _fetch_revenue_cost_combined(
     key_select = ", ".join(f"COALESCE(r.{k}, c.{k}) AS {k}" for k in join_keys)
     outer_select = (f"{key_select}, " if key_select else "") + (
         "COALESCE(r.revenue, 0) AS revenue, COALESCE(r.order_count, 0) AS order_count, "
-        "COALESCE(c.cost, 0) AS cost"
+        "COALESCE(r.credit_notes, 0) AS credit_notes, COALESCE(c.cost, 0) AS cost"
     )
 
     sql = f"""
         WITH revenue_cte AS (
             SELECT {', '.join(revenue_select)}
-            FROM orders o
-            JOIN order_lines ol ON ol.order_id = o.id
+            FROM {_REVENUE_ROWS} o
             JOIN customers c ON c.id = o.customer_id
             WHERE 1=1 {rev_where_sql} {rev_filt_sql}
             {revenue_group_clause}
@@ -323,7 +340,7 @@ def get_measure(
     # complexity or row count (network latency dominates, not execution
     # time), so an unconditional second query here was pure waste on every
     # revenue/cost/order_count request, not just a minor inefficiency.
-    if measure in ("revenue", "order_count"):
+    if measure in ("revenue", "order_count", "credit_notes"):
         return _fetch_revenue(group_by, granularity, date_range, filters)
 
     if measure == "cost":
@@ -452,7 +469,7 @@ def snap_to_full_months(date_range: tuple) -> tuple | None:
     return (start, end) if start <= end else None
 
 
-_PL_EXTRA_SERIES = ("ebitda", "depreciation", "financial_result", "tax", "net_result")
+_PL_EXTRA_SERIES = ("ebitda", "depreciation", "financial_result", "tax", "net_result", "credit_notes")
 
 
 def get_pl_monthly() -> pd.DataFrame:
@@ -462,10 +479,12 @@ def get_pl_monthly() -> pd.DataFrame:
     profit = operating_result = EBIT (depreciation, account 60xx, sits INSIDE
     operating_cost, so cost = labor + operating + cogs already includes it).
     net_result = EBIT + financial_result - tax. Sign: financial_result income
-    positive / cost negative; tax is a positive amount (a cost)."""
+    positive / cost negative (owner-loan interest is a cost, default interest received
+    an income, so it can be either); tax is a positive amount (a cost).
+    revenue is NET of credit notes; credit_notes is the net amount credited in the month."""
     df = run_query(
         "SELECT month, revenue, labor_cost, operating_cost, cogs, operating_result, is_partial, "
-        "depreciation, ebitda, financial_result, tax, net_result FROM v_pl_monthly ORDER BY month"
+        "depreciation, ebitda, financial_result, tax, net_result, credit_notes FROM v_pl_monthly ORDER BY month"
     ).copy()
     df["period"] = pd.to_datetime(df["month"] + "-01")
     df["cost"] = df["labor_cost"] + df["operating_cost"] + df["cogs"]
@@ -1294,10 +1313,10 @@ def get_customer_profitability(year: int | None = None) -> pd.DataFrame:
     """One row per customer for full months in the period: revenue, allocated
     COGS, direct labor (see the model note above), billable hours."""
     start, end = _full_month_range(year)
-    sql = """
+    sql = f"""
         WITH rev AS (
-            SELECT o.customer_id, SUM(ol.amount_excluding_vat_currency) AS revenue
-            FROM orders o JOIN order_lines ol ON ol.order_id = o.id
+            SELECT o.customer_id, SUM(o.amount) AS revenue
+            FROM {_REVENUE_ROWS} o
             WHERE o.order_date BETWEEN :start AND :end GROUP BY 1
         ),
         cogs AS (

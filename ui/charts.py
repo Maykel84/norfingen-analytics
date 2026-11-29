@@ -53,7 +53,7 @@ STATUS = {"good": "#0ca30c", "warning": "#fab219", "serious": "#ec835a", "critic
 # one multi-series chart (e.g. Overview's History chart, where revenue/
 # cost/profit are melted into one line_over_time call and Plotly assigns
 # palette colors in first-appearance order: revenue=0, cost=1, profit=2).
-MEASURE_COLOR_INDEX = {"revenue": 0, "order_count": 0, "cost": 1, "profit": 2, "margin_pct": 2}
+MEASURE_COLOR_INDEX = {"revenue": 0, "order_count": 0, "cost": 1, "profit": 2, "margin_pct": 2, "credit_notes": 1}
 
 
 def measure_color(measure: str, theme: str) -> str:

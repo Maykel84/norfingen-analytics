@@ -421,6 +421,7 @@ def _fake_pl_view():
         "financial_result": [-1.0, -1.0, 0.0, 0.0],
         "tax": [0.0, 4.0, 0.0, 0.0],
         "net_result": [9.0, 5.0, 10.0, 95.0],
+        "credit_notes": [0.0, 3.0, 2.0, 0.0],
     })
 
 
@@ -428,6 +429,7 @@ def test_yearly_totals_use_full_months_and_split_ebit_from_net_result():
     with patch.object(metrics, "run_query", side_effect=[_fake_pl_view(), pd.DataFrame({"n": [7]})]):
         t = metrics.get_yearly_totals(2025)
     assert t["profit"] == 20.0 and t["net_result"] == 14.0
+    assert t["credit_notes"] == 3.0
     assert t["tax"] == 4.0 and t["financial_result"] == -2.0
     assert t["margin_pct"] == 10.0 and t["company_count"] == 7
     assert t["tax_pending_year"] is None
@@ -501,3 +503,14 @@ def test_receivables_outstanding_uses_open_amount_not_gross():
         line for line in open(metrics.__file__).read().split("def get_receivables", 1)[1].split("def get_write_offs_by_month")[0]
     )
     assert "vis.open_amount" in sql_src and "vis.gross_amount AS amount" in sql_src
+
+
+def test_revenue_queries_subtract_credit_notes_and_expose_them():
+    """Revenue must be net of credit notes (as the ledger and v_pl_monthly book it) in every
+    query that builds it from invoice lines: Time Analysis, Clients and customer contribution."""
+    import inspect
+    for fn in (metrics._fetch_revenue, metrics._fetch_revenue_cost_combined, metrics.get_customer_profitability):
+        src = inspect.getsource(fn)
+        assert "_REVENUE_ROWS" in src, fn.__name__
+    assert "FROM credit_notes" in metrics._REVENUE_ROWS and "-cn.net_amount" in metrics._REVENUE_ROWS
+    assert "credit_notes" in metrics.MEASURES if hasattr(metrics, "MEASURES") else True
