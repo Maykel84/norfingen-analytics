@@ -558,6 +558,31 @@ def get_department_headcount_monthly() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["period", "department", "headcount"])
 
 
+def get_budget_vs_actual() -> pd.DataFrame:
+    """Budget against actual from v_budget_vs_actual, in the LEDGER'S sign (cost positive, revenue
+    negative): variance = actual - budget, so for a cost a positive variance is an overspend and for
+    revenue a negative variance is more revenue than planned. 2019 (no budget) is left out, and only
+    CLOSED months are returned: the open month has revenue but not yet payroll/COGS/depreciation, and
+    the current year's budget covers the whole year, so the year to date stops at the last closed month."""
+    df = run_query(
+        "SELECT month, account_number, account_name, department_id, department_name, "
+        "budget_amount, actual_amount, variance_amount FROM v_budget_vs_actual WHERE month >= '2020-01' ORDER BY month, account_number"
+    )
+    df["period"] = pd.to_datetime(df["month"] + "-01")
+    partial = get_partial_month_starts()
+    if partial:
+        cutoff = pd.Timestamp(partial[0])
+    else:
+        last = run_query("SELECT MAX(date) AS d FROM vouchers")["d"].iloc[0]
+        cutoff = pd.Timestamp(last).to_period("M").to_timestamp() + pd.offsets.MonthBegin(1)
+    df = df[df["period"] < cutoff].copy()
+    for col in ("budget_amount", "actual_amount", "variance_amount"):
+        df[col] = df[col].astype(float).fillna(0.0)
+    df["group"] = pd.cut(df["account_number"], [2999, 3999, 4999, 5999, 7999],
+                         labels=["revenue", "delivery", "labor", "other"]).astype(str)
+    return df.drop(columns="month").reset_index(drop=True)
+
+
 def snap_to_full_months(date_range: tuple) -> tuple | None:
     """Align a (start, end) range to whole months for profit/cost/margin: start
     moves to the 1st of its month, end to the last day of its month, then end is

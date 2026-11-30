@@ -596,3 +596,19 @@ def test_department_ledger_groups_and_sign():
         df = metrics.get_department_ledger()
     assert list(df["group"]) == ["revenue", "delivery", "labor", "other"]
     assert -df["amount"].sum() == pytest.approx(20.0)  # operating result = -sum of the lines
+
+
+# --- Budget (round 4 step 6C) -------------------------------------------------------------
+
+def test_budget_vs_actual_keeps_closed_months_and_ledger_sign():
+    raw = pd.DataFrame({
+        "month": ["2025-12", "2026-10", "2026-11"], "account_number": [3000, 5000, 3000], "account_name": ["r", "l", "r"],
+        "department_id": [1, 2, 1], "department_name": ["Salg", "Leveranse", "Salg"],
+        "budget_amount": ["-10", "5", None], "actual_amount": ["-12", "6", "-1"], "variance_amount": ["-2", "1", None],
+    })
+    with patch.object(metrics, "run_query", return_value=raw), patch.object(
+            metrics, "get_partial_month_starts", return_value=[dt.date(2026, 11, 1)]):
+        df = metrics.get_budget_vs_actual()
+    assert list(df["period"].dt.strftime("%Y-%m")) == ["2025-12", "2026-10"]  # the open month is dropped
+    assert list(df["group"]) == ["revenue", "labor"]
+    assert (df["actual_amount"] - df["budget_amount"]).tolist() == df["variance_amount"].tolist()

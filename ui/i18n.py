@@ -2,7 +2,7 @@
 
 LANGUAGES = {"en": "English", "pl": "Polski", "no": "Norsk"}
 
-NAV_ITEMS = ["today", "overview", "time", "clients", "receivables", "credit_notes", "liquidity", "balance", "profitability", "operations"]
+NAV_ITEMS = ["today", "overview", "time", "clients", "receivables", "credit_notes", "liquidity", "balance", "profitability", "budget", "operations"]
 
 TRANSLATIONS = {
     "app_title": {
@@ -59,6 +59,7 @@ TRANSLATIONS = {
     "nav_clients": {"en": "Clients", "pl": "Klienci", "no": "Kunder"},
     "nav_operations": {"en": "Operations", "pl": "Operacje", "no": "Drift"},
     "nav_receivables": {"en": "Receivables", "pl": "Należności", "no": "Fordringer"},
+    "nav_budget": {"en": "Budget", "pl": "Budżet", "no": "Budsjett"},
     "nav_credit_notes": {"en": "Credit notes", "pl": "Noty kredytowe", "no": "Kreditnotaer"},
     "nav_liquidity": {"en": "Liquidity", "pl": "Płynność", "no": "Likviditet"},
     "nav_balance": {"en": "Balance", "pl": "Bilans", "no": "Balanse"},
@@ -735,6 +736,39 @@ TRANSLATIONS = {
         "en": "Only Sales has revenue; Delivery, Technology and Finance are cost centres, so their result is negative by construction (overhead such as rent, depreciation and loss on receivables sits in Finance, the administration cost centre). The result of a department is −(sum of its operating lines); the sum over departments is the EBIT. Full months only; labour is booked per department of the employee paid. Headcount is the roster at month end.",
         "pl": "Tylko Sprzedaż ma przychody; Realizacja, Technologia i Finanse to centra kosztów, więc ich wynik jest z założenia ujemny (koszty ogólne, takie jak czynsz, amortyzacja i straty na należnościach, są w Finansach, czyli centrum kosztów administracji). Wynik działu to −(suma jego linii operacyjnych); suma po działach to EBIT. Tylko pełne miesiące; koszt pracy jest księgowany na dział pracownika. Zatrudnienie to stan na koniec miesiąca.",
         "no": "Bare Salg har inntekter; Leveranse, Teknologi og Økonomi er kostnadssentre, så resultatet er negativt per konstruksjon (felleskostnader som husleie, avskrivninger og tap på krav ligger i Økonomi, administrasjonens kostnadssenter). Resultatet til en avdeling er −(summen av driftslinjene); summen over avdelinger er EBIT. Bare hele måneder; lønn bokføres på avdelingen til den ansatte. Bemanning er rosteret ved månedsslutt.",
+    },
+    "bud_no_2019": {"en": "There is no budget for 2019 (the founding year). Choose 2020 or later, or All years.", "pl": "Nie ma budżetu na 2019 (rok założenia). Wybierz 2020 lub późniejszy rok albo Wszystkie lata.", "no": "Det finnes ikke budsjett for 2019 (stiftelsesåret). Velg 2020 eller senere, eller Alle år."},
+    "bud_group": {"en": "Account group", "pl": "Grupa kont", "no": "Kontogruppe"},
+    "bud_group_all": {"en": "All operating accounts", "pl": "Wszystkie konta operacyjne", "no": "Alle driftskontoer"},
+    "bud_group_revenue": {"en": "Revenue (3xxx)", "pl": "Przychód (3xxx)", "no": "Inntekt (3xxx)"},
+    "bud_revenue": {"en": "Revenue", "pl": "Przychód", "no": "Inntekt"},
+    "bud_cost": {"en": "Total cost", "pl": "Koszty razem", "no": "Kostnader totalt"},
+    "bud_result": {"en": "Operating result (EBIT)", "pl": "Wynik operacyjny (EBIT)", "no": "Driftsresultat (EBIT)"},
+    "bud_budget": {"en": "Budget", "pl": "Budżet", "no": "Budsjett"},
+    "bud_actual": {"en": "Actual", "pl": "Wykonanie", "no": "Faktisk"},
+    "bud_variance": {"en": "Variance", "pl": "Odchylenie", "no": "Avvik"},
+    "bud_variance_pct": {"en": "Variance %", "pl": "Odchylenie %", "no": "Avvik %"},
+    "bud_tile_note": {"en": "budget {budget} · variance {var}", "pl": "budżet {budget} · odchylenie {var}", "no": "budsjett {budget} · avvik {var}"},
+    "bud_period_note": {
+        "en": "Closed months only: {first} to {last}. The running month is excluded (month-end payroll, COGS and depreciation are not booked yet); a full-year budget is shown as year to date.",
+        "pl": "Tylko zamknięte miesiące: {first} do {last}. Bieżący miesiąc jest pominięty (płace, COGS i amortyzacja księgują się na koniec miesiąca); budżet całoroczny pokazany jest narastająco od początku roku.",
+        "no": "Bare lukkede måneder: {first} til {last}. Inneværende måned er utelatt (lønn, COGS og avskrivning bokføres ved månedsslutt); årsbudsjett vises som hittil i år.",
+    },
+    "bud_monthly_revenue": {"en": "Revenue: budget vs actual per month", "pl": "Przychód: budżet vs wykonanie miesięcznie", "no": "Inntekt: budsjett mot faktisk per måned"},
+    "bud_monthly_cost": {"en": "Total cost: budget vs actual per month", "pl": "Koszty razem: budżet vs wykonanie miesięcznie", "no": "Kostnader totalt: budsjett mot faktisk per måned"},
+    "bud_by_account": {"en": "Largest variances by account (ledger sign)", "pl": "Największe odchylenia wg konta (znak księgowy)", "no": "Største avvik per konto (hovedbokens fortegn)"},
+    "bud_by_dept": {"en": "Variance by department (ledger sign)", "pl": "Odchylenie wg działu (znak księgowy)", "no": "Avvik per avdeling (hovedbokens fortegn)"},
+    "bud_waterfall": {"en": "From budgeted to actual operating result", "pl": "Od budżetowanego do faktycznego wyniku operacyjnego", "no": "Fra budsjettert til faktisk driftsresultat"},
+    "bud_wf_budget": {"en": "Budgeted result", "pl": "Wynik budżetowany", "no": "Budsjettert resultat"},
+    "bud_wf_actual": {"en": "Actual result", "pl": "Wynik faktyczny", "no": "Faktisk resultat"},
+    "bud_wf_other": {"en": "Other accounts", "pl": "Pozostałe konta", "no": "Andre kontoer"},
+    "bud_table": {"en": "Budget vs actual by account and department (ledger sign: cost +, revenue −)", "pl": "Budżet vs wykonanie wg konta i działu (znak księgowy: koszt +, przychód −)", "no": "Budsjett mot faktisk per konto og avdeling (hovedbokens fortegn: kostnad +, inntekt −)"},
+    "bud_not_budgeted": {"en": "not budgeted", "pl": "bez budżetu", "no": "ikke budsjettert"},
+    "bud_account": {"en": "Account", "pl": "Konto", "no": "Konto"},
+    "bud_footnote": {
+        "en": "How the budget is made: written once on 1 January from the previous year's ledger and the staff roster, never revised; none for 2019 (founding year). Revenue = last year × (1 + planned growth), spread evenly; delivery cost = planned revenue × last year's cost ratio; labour from the roster (3 % raise from July, no sickness); other 6xxx/7xxx = same month last year + 3 %. Loss on receivables (7830) and depreciation (6015) are not budgeted. The plan did not anticipate one-off events, such as the enterprise client lost in 2023–24. Sign rule: the ledger sign is cost positive, revenue negative, and variance = actual − budget; a positive variance on a cost is an overspend, a negative variance on revenue is more revenue than planned. The cards show revenue and result with a positive sign (more revenue or result than planned is green); charts and table keep the ledger sign. Green = favourable, red = unfavourable.",
+        "pl": "Jak powstaje budżet: zapisywany raz 1 stycznia na podstawie księgi z poprzedniego roku i listy zatrudnionych, nigdy nie korygowany; brak budżetu na 2019 (rok założenia). Przychód = zeszły rok × (1 + planowany wzrost), rozłożony równo; koszt realizacji = planowany przychód × zeszłoroczny wskaźnik kosztów; płace z listy zatrudnionych (podwyżka 3 % od lipca, bez chorobowych); pozostałe 6xxx/7xxx = ten sam miesiąc zeszłego roku + 3 %. Straty na należnościach (7830) i amortyzacja (6015) nie są budżetowane. Plan nie przewidywał zdarzeń jednorazowych, np. utraty dużego klienta w latach 2023–24. Zasada znaku: znak księgowy to koszt dodatni, przychód ujemny, a odchylenie = wykonanie − budżet; dodatnie odchylenie kosztu to przekroczenie, ujemne odchylenie przychodu to więcej przychodu niż planowano. Kafelki pokazują przychód i wynik ze znakiem dodatnim (więcej przychodu lub wyniku niż w planie jest zielone); wykresy i tabela zachowują znak księgowy. Zielony = korzystne, czerwony = niekorzystne.",
+        "no": "Slik lages budsjettet: skrives én gang 1. januar fra fjorårets hovedbok og bemanningslisten, revideres aldri; ingen for 2019 (stiftelsesåret). Inntekt = i fjor × (1 + planlagt vekst), jevnt fordelt; leveransekostnad = planlagt inntekt × fjorårets kostnadsandel; lønn fra bemanningslisten (3 % påslag fra juli, ingen sykdom); øvrige 6xxx/7xxx = samme måned i fjor + 3 %. Tap på krav (7830) og avskrivning (6015) er ikke budsjettert. Planen forutså ikke engangshendelser, som storkunden som gikk tapt i 2023–24. Fortegnsregel: hovedbokens fortegn er kostnad positiv, inntekt negativ, og avvik = faktisk − budsjett; positivt avvik på en kostnad er overforbruk, negativt avvik på inntekt er mer inntekt enn planlagt. Kortene viser inntekt og resultat med positivt fortegn (mer inntekt eller resultat enn planlagt er grønt); diagram og tabell beholder hovedbokens fortegn. Grønn = gunstig, rød = ugunstig.",
     },
     "fx_currency": {"en": "Currency", "pl": "Waluta", "no": "Valuta"},
     "fx_foreign_amount": {"en": "Foreign amount (gross)", "pl": "Kwota w walucie (brutto)", "no": "Beløp i valuta (brutto)"},
