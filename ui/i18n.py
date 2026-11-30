@@ -950,6 +950,166 @@ TRANSLATIONS = {
     "dq_no_hits": {"en": "No hits.", "pl": "Brak trafień.", "no": "Ingen treff."},
     "dq_kinds": {"en": "By kind: {kinds}", "pl": "Wg rodzaju: {kinds}", "no": "Etter type: {kinds}"},
     "dq_run_error_missing": {"en": "The sheets or columns this rule needs are missing, so it returned nothing.", "pl": "Brakuje arkuszy lub kolumn potrzebnych tej regule, więc nic nie zwróciła.", "no": "Arkene eller kolonnene denne regelen trenger mangler, så den returnerte ingenting."},
+    "dq_score_title": {
+        "en": "Scoring against the ground truth",
+        "pl": "Ocena względem prawdy",
+        "no": "Vurdering mot fasiten",
+    },
+    "dq_score_note": {
+        "en": "A hit is matched to a ground-truth row in one of three ways: by record (the export carries the same key: order_id, customer_id), by keys (the export has no such id, so the keys of the record are compared: amount of the line, date, invoice number, account and department, customers on the line) or by count only (the ground truth has no value to compare, e.g. a VAT code that became empty). Precision = correct hits / hits; recall = found / findable. Findable = the defect type has a rule and the record is not supplier master data (the export has none).",
+        "pl": "Trafienie jest dopasowane do wiersza prawdy na jeden z trzech sposobów: po rekordzie (eksport ma ten sam klucz: order_id, customer_id), po kluczach (eksport nie ma takiego id, więc porównujemy klucze rekordu: kwotę linii, datę, numer faktury, konto i dział, klientów na linii) albo tylko po liczbie (prawda nie ma wartości do porównania, np. kod VAT, który stał się pusty). Precyzja = poprawne trafienia / trafienia; czułość = znalezione / możliwe do znalezienia. Możliwe do znalezienia = typ defektu ma regułę, a rekord nie jest daną podstawową dostawcy (eksport ich nie ma).",
+        "no": "Et treff kobles til en fasitrad på én av tre måter: via post (eksporten har samme nøkkel: order_id, customer_id), via nøkler (eksporten har ikke slik id, så postens nøkler sammenlignes: linjebeløp, dato, fakturanummer, konto og avdeling, kunder på linjen) eller bare via antall (fasiten har ingen verdi å sammenligne, f.eks. en MVA-kode som ble tom). Presisjon = riktige treff / treff; gjenfinning = funnet / mulig å finne. Mulig å finne = feiltypen har en regel og posten er ikke leverandørstamdata (eksporten har ingen).",
+    },
+    "dq_kpi_findable": {
+        "en": "Findable from the export",
+        "pl": "Do znalezienia z eksportu",
+        "no": "Mulig å finne fra eksporten",
+    },
+    "dq_kpi_hits": {
+        "en": "Hits",
+        "pl": "Trafienia",
+        "no": "Treff",
+    },
+    "dq_kpi_found": {
+        "en": "Found (correct)",
+        "pl": "Znalezione (poprawne)",
+        "no": "Funnet (riktig)",
+    },
+    "dq_kpi_precision": {
+        "en": "Precision",
+        "pl": "Precyzja",
+        "no": "Presisjon",
+    },
+    "dq_kpi_recall": {
+        "en": "Recall",
+        "pl": "Czułość",
+        "no": "Gjenfinning",
+    },
+    "dq_col_injected": {
+        "en": "Injected",
+        "pl": "Wstrzyknięte",
+        "no": "Injisert",
+    },
+    "dq_col_findable": {
+        "en": "Findable",
+        "pl": "Do znalezienia",
+        "no": "Mulig å finne",
+    },
+    "dq_col_hits": {
+        "en": "Hits",
+        "pl": "Trafienia",
+        "no": "Treff",
+    },
+    "dq_col_found": {
+        "en": "Found",
+        "pl": "Znalezione",
+        "no": "Funnet",
+    },
+    "dq_col_precision": {
+        "en": "Precision",
+        "pl": "Precyzja",
+        "no": "Presisjon",
+    },
+    "dq_col_recall": {
+        "en": "Recall",
+        "pl": "Czułość",
+        "no": "Gjenfinning",
+    },
+    "dq_col_mapping": {
+        "en": "Mapped by",
+        "pl": "Dopasowanie",
+        "no": "Koblet via",
+    },
+    "dq_map_record": {
+        "en": "record",
+        "pl": "rekord",
+        "no": "post",
+    },
+    "dq_map_keys": {
+        "en": "keys",
+        "pl": "klucze",
+        "no": "nøkler",
+    },
+    "dq_map_aggregate": {
+        "en": "count only",
+        "pl": "tylko liczba",
+        "no": "bare antall",
+    },
+    "dq_chart_family": {
+        "en": "Injected, findable and found per family",
+        "pl": "Wstrzyknięte, do znalezienia i znalezione wg rodziny",
+        "no": "Injisert, mulig å finne og funnet per familie",
+    },
+    "dq_missed_title": {
+        "en": "Missed defects and false-positive hits",
+        "pl": "Pominięte defekty i fałszywe trafienia",
+        "no": "Oversette feil og falske treff",
+    },
+    "dq_none_missed": {
+        "en": "No missed defects and no false positives: every findable defect was found and every hit matched a defect.",
+        "pl": "Brak pominiętych defektów i fałszywych trafień: każdy możliwy do znalezienia defekt został znaleziony, a każde trafienie pasuje do defektu.",
+        "no": "Ingen oversette feil og ingen falske treff: hver mulig feil ble funnet og hvert treff passet til en feil.",
+    },
+    "dq_missed": {
+        "en": "Missed",
+        "pl": "Pominięte",
+        "no": "Oversett",
+    },
+    "dq_false_positives": {
+        "en": "False positives",
+        "pl": "Fałszywe trafienia",
+        "no": "Falske treff",
+    },
+    "dq_nd_title": {
+        "en": "Not detectable from this export",
+        "pl": "Niewykrywalne z tego eksportu",
+        "no": "Ikke mulig å finne fra denne eksporten",
+    },
+    "dq_nd_note": {
+        "en": "These defects need the database: the export lacks the data they live in. The last column is the check of the clean ledger suite each would have broken.",
+        "pl": "Te defekty wymagają bazy: eksport nie zawiera danych, w których występują. Ostatnia kolumna to test czystego zestawu księgi, który każdy z nich by złamał.",
+        "no": "Disse feilene krever databasen: eksporten mangler dataene de ligger i. Siste kolonne er testen i det rene hovedbokssettet hver av dem ville brutt.",
+    },
+    "dq_col_reason": {
+        "en": "Why it cannot be found",
+        "pl": "Dlaczego nie da się znaleźć",
+        "no": "Hvorfor den ikke kan finnes",
+    },
+    "dq_col_check": {
+        "en": "Clean-suite check it breaks",
+        "pl": "Test czystego zestawu, który łamie",
+        "no": "Test i rent sett den bryter",
+    },
+    "dq_nd_no_orders_card": {
+        "en": "A customer card with no orders: the export lists customers only through their invoices.",
+        "pl": "Karta klienta bez zamówień: eksport zawiera klientów tylko przez ich faktury.",
+        "no": "Et kundekort uten ordrer: eksporten har kunder bare gjennom fakturaene deres.",
+    },
+    "dq_nd_suppliers_not_exported": {
+        "en": "Supplier master data (name, postal code, organisation number, city) is not in the export, or those suppliers have no purchase invoices.",
+        "pl": "Danych podstawowych dostawców (nazwa, kod pocztowy, numer organizacji, miasto) nie ma w eksporcie albo ci dostawcy nie mają faktur zakupu.",
+        "no": "Leverandørstamdata (navn, postnummer, organisasjonsnummer, by) finnes ikke i eksporten, eller leverandørene har ingen innkjøpsfakturaer.",
+    },
+    "dq_nd_bank_not_exported": {
+        "en": "Supplier payments are in the bank table, which is not exported.",
+        "pl": "Płatności dostawców są w tabeli bankowej, która nie jest eksportowana.",
+        "no": "Leverandørbetalinger ligger i banktabellen, som ikke eksporteres.",
+    },
+    "dq_nd_no_vouchers_sheet": {
+        "en": "A voucher with no lines has no row in the ledger export, and there is no vouchers sheet.",
+        "pl": "Voucher bez linii nie ma wiersza w eksporcie księgi, a arkusza voucherów nie ma.",
+        "no": "Et bilag uten linjer har ingen rad i hovedboksekseksporten, og det finnes ikke noe bilagsark.",
+    },
+    "dq_nd_hours_not_exported": {
+        "en": "Hours are not exported.",
+        "pl": "Godziny nie są eksportowane.",
+        "no": "Timer eksporteres ikke.",
+    },
+    "dq_nd_needs_register": {
+        "en": "Needs a postal register (Bring) to decide whether a city fits a postal code.",
+        "pl": "Wymaga rejestru kodów pocztowych (Bring), aby ocenić, czy miasto pasuje do kodu.",
+        "no": "Trenger et postnummerregister (Bring) for å avgjøre om en by passer til et postnummer.",
+    },
     "fx_currency": {"en": "Currency", "pl": "Waluta", "no": "Valuta"},
     "fx_foreign_amount": {"en": "Foreign amount (gross)", "pl": "Kwota w walucie (brutto)", "no": "Beløp i valuta (brutto)"},
     "fx_rate": {"en": "Rate (NOK per unit)", "pl": "Kurs (NOK za jednostkę)", "no": "Kurs (NOK per enhet)"},

@@ -1,8 +1,11 @@
 import pandas as pd
 import streamlit as st
 
-from semantic import dq, dq_detectors
-from ui.components import format_int, kpi_tile
+import plotly.graph_objects as go
+
+from semantic import dq, dq_detectors, dq_scoring
+from ui.charts import CHROME, DIVERSE
+from ui.components import format_int, format_pct, kpi_tile
 from ui.i18n import t
 
 
@@ -96,7 +99,8 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         t("dq_col_detection", lang): view["detection"],
     }), use_container_width=True, hide_index=True, height=460)
     st.caption(f"ℹ️ {t('dq_gt_note', lang)}")
-    _detectors(sheets, lang)
+    results = _detectors(sheets, lang)
+    _scoring(sheets, gt, results, lang, theme)
 
 
 def _fmt(df: pd.DataFrame) -> pd.DataFrame:
@@ -128,3 +132,82 @@ def _detectors(sheets: dict, lang: str) -> None:
                 st.caption(t("dq_no_hits", lang))
             else:
                 st.dataframe(_fmt(hits), use_container_width=True, hide_index=True, height=min(400, 38 + 35 * len(hits)))
+    return results
+
+
+def _scoring(sheets: dict, gt: pd.DataFrame, results: dict, lang: str, theme: str) -> None:
+    sc = dq_scoring.score(sheets, gt, results)
+    ov = sc["overall"]
+    st.write("")
+    _section(t("dq_score_title", lang))
+    st.caption(f"ℹ️ {t('dq_score_note', lang)}")
+    cols = st.columns(5)
+    for col, (key, val) in zip(cols, [
+        ("dq_kpi_findable", format_int(ov["findable"])), ("dq_kpi_hits", format_int(ov["hits"])),
+        ("dq_kpi_found", format_int(ov["found"])),
+        ("dq_kpi_precision", format_pct(ov["precision"] * 100) if ov["precision"] is not None else "—"),
+        ("dq_kpi_recall", format_pct(ov["recall"] * 100) if ov["recall"] is not None else "—"),
+    ]):
+        with col:
+            kpi_tile(t(key, lang), val, theme)
+
+    types = sc["types"]
+    types = types[types["findable"] > 0]
+    pct = lambda v: "—" if v is None or pd.isna(v) else f"{v * 100:.0f} %"  # noqa: E731
+    st.write("")
+    st.dataframe(pd.DataFrame({
+        t("dq_col_family", lang): types["family"].map(lambda f: t(f"dq_family_{f}", lang)),
+        t("dq_col_type", lang): types["defect_type"],
+        t("dq_col_injected", lang): types["injected"], t("dq_col_findable", lang): types["findable"],
+        t("dq_col_hits", lang): types["hits"], t("dq_col_found", lang): types["found"],
+        t("dq_col_precision", lang): types["precision"].map(pct), t("dq_col_recall", lang): types["recall"].map(pct),
+        t("dq_col_mapping", lang): types["mapping"].map(lambda m: t(f"dq_map_{m}", lang)),
+    }), use_container_width=True, hide_index=True, height=640)
+
+    fam = dq_scoring.by_family(sc["gt"])
+    fam = fam.set_index("family").reindex([f for f in dq.FAMILY_ORDER if f in set(fam["family"])]).reset_index()
+    names = [t(f"dq_family_{f}", lang) for f in fam["family"]]
+    fig = go.Figure()
+    for col, label_key, color in (("injected", "dq_col_injected", CHROME[theme]["muted"]),
+                                  ("findable", "dq_col_findable", DIVERSE[theme][0]), ("found", "dq_col_found", DIVERSE[theme][2])):
+        fig.add_bar(x=names, y=fam[col], name=t(label_key, lang), marker_color=color, marker_line_width=0,
+                    text=fam[col], textposition="outside", cliponaxis=False)
+    fig.update_layout(barmode="group", height=340, margin=dict(t=20), legend=dict(orientation="h", y=-0.2),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]))
+    fig.update_yaxes(gridcolor=CHROME[theme]["grid"], zeroline=False)
+    st.write("")
+    _section(t("dq_chart_family", lang))
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+    # ---- missed defects and false positives ------------------------------------------------------------
+    _section(t("dq_missed_title", lang))
+    gtm = sc["gt"]
+    shown = False
+    for dtype in types["defect_type"]:
+        missed = gtm[(gtm["defect_type"] == dtype) & gtm["findable"] & ~gtm["found"]]
+        fps = pd.concat([h[(h["predicted_type"] == dtype) & ~h["correct"]] for h in sc["hits"].values() if not h.empty] or [pd.DataFrame()])
+        if missed.empty and fps.empty:
+            continue
+        shown = True
+        with st.expander(f"{dtype} — {t('dq_missed', lang)}: {len(missed)} · {t('dq_false_positives', lang)}: {len(fps)}"):
+            if not missed.empty:
+                st.markdown(f"**{t('dq_missed', lang)}**")
+                st.dataframe(missed[["defect_id", "record_id", "field", "original_value", "dirty_value"]].astype(str), hide_index=True, use_container_width=True)
+            if not fps.empty:
+                st.markdown(f"**{t('dq_false_positives', lang)}**")
+                st.dataframe(_fmt(fps.drop(columns=["correct"], errors="ignore")), hide_index=True, use_container_width=True)
+    if not shown:
+        st.caption("✓ " + t("dq_none_missed", lang))
+
+    # ---- not detectable ---------------------------------------------------------------------------------------
+    nd = sc["not_detectable"]
+    st.write("")
+    _section(t("dq_nd_title", lang))
+    st.caption(f"ℹ️ {t('dq_nd_note', lang)} ({format_int(int(nd['count'].sum()))})")
+    st.dataframe(pd.DataFrame({
+        t("dq_col_family", lang): nd["family"].map(lambda f: t(f"dq_family_{f}", lang)),
+        t("dq_col_type", lang): nd["defect_type"], t("dq_filter_table", lang): nd["table_name"],
+        t("dq_col_count", lang): nd["count"],
+        t("dq_col_reason", lang): nd["reason"].map(lambda r: t(f"dq_nd_{r}", lang)),
+        t("dq_col_check", lang): nd["invariant"],
+    }), use_container_width=True, hide_index=True, height=520)
