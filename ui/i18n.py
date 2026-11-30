@@ -323,6 +323,41 @@ TRANSLATIONS = {
     "rcv_written_off_net": {"en": "Written off (net)", "pl": "Spisane (netto)", "no": "Tapsført (netto)"},
     "rcv_written_off_gross": {"en": "Written off (gross)", "pl": "Spisane (brutto)", "no": "Tapsført (brutto)"},
     "rcv_paid_late_count": {"en": "Paid late", "pl": "Zapłacone z opóźnieniem", "no": "Betalt for sent"},
+    "rcv_status_split2": {
+        "en": "Unpaid, credited and written-off invoices (paid not shown)",
+        "pl": "Faktury niezapłacone, skorygowane i spisane (bez zapłaconych)",
+        "no": "Ubetalte, kreditterte og avskrevne fakturaer (betalte vises ikke)",
+    },
+    "rcv_invoice_value": {
+        "en": "Invoice value (kr)",
+        "pl": "Wartość faktur (kr)",
+        "no": "Fakturaverdi (kr)",
+    },
+    "rcv_paid_not_shown": {
+        "en": "Paid: {n} invoices · {amount} (about 96 % of the value, left out so the other statuses stay readable).",
+        "pl": "Zapłacone: {n} faktur · {amount} (ok. 96 % wartości, pominięte, żeby pozostałe statusy były czytelne).",
+        "no": "Betalt: {n} fakturaer · {amount} (omtrent 96 % av verdien, utelatt for at de andre statusene skal være lesbare).",
+    },
+    "rcv_status_help": {
+        "en": "Open = issued, not yet due. Overdue = past the due date and unpaid. Credited = fully corrected by a credit note. Written off = unpaid and booked as a loss (account 7830).",
+        "pl": "Otwarte = wystawione, przed terminem. Przeterminowane = po terminie i niezapłacone. Skorygowane = w całości skorygowane notą kredytową. Spisane = niezapłacone i zaksięgowane jako strata (konto 7830).",
+        "no": "Åpen = utstedt, ikke forfalt. Forfalt = over forfall og ubetalt. Kreditert = fullt korrigert med kreditnota. Avskrevet = ubetalt og bokført som tap (konto 7830).",
+    },
+    "rcv_ageing2": {
+        "en": "Overdue invoices by days past due (outstanding amount)",
+        "pl": "Faktury przeterminowane wg dni po terminie (kwota do zapłaty)",
+        "no": "Forfalte fakturaer etter dager over forfall (utestående beløp)",
+    },
+    "rcv_days": {
+        "en": "days",
+        "pl": "dni",
+        "no": "dager",
+    },
+    "rcv_not_due_note": {
+        "en": "Not yet due: {n} invoices · {amount} outstanding (not in the chart: it would dwarf the overdue buckets). Overdue buckets show the outstanding amount of invoices past their due date.",
+        "pl": "Przed terminem: {n} faktur · {amount} do zapłaty (poza wykresem: przytłoczyłoby przeterminowane przedziały). Przedziały pokazują kwotę do zapłaty faktur po terminie.",
+        "no": "Ikke forfalt: {n} fakturaer · {amount} utestående (ikke i diagrammet: det ville overskygget de forfalte intervallene). Intervallene viser utestående beløp for fakturaer over forfall.",
+    },
     "rcv_status_split": {"en": "Invoices by status", "pl": "Faktury wg statusu", "no": "Fakturaer etter status"},
     "rcv_invoices": {"en": "invoices", "pl": "faktur", "no": "fakturaer"},
     "rcv_ageing": {"en": "Ageing of unpaid invoices", "pl": "Wiekowanie niezapłaconych faktur", "no": "Aldersfordeling av ubetalte fakturaer"},

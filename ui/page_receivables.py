@@ -1,4 +1,5 @@
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from semantic.metrics import get_customer_payments, get_receivables, get_write_offs_by_month
@@ -91,32 +92,53 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
 
     st.write("")
     left, right = st.columns(2)
+    colors = _status_colors(theme)
     with left:
-        st.markdown(f'<div class="section-label">{t("rcv_status_split", lang)}</div>', unsafe_allow_html=True)
-        colors = _status_colors(theme)
-        fig = donut_chart(
-            # legend carries count + amount: the tiny slices are unreadable as in-chart labels
-            [f"{t(STATUS_KEY[s], lang)} · {int(by_status.loc[s, 'n']):,} · {format_currency(by_status.loc[s, 'amount'])}"
-             for s in STATUS_ORDER],
-            [float(by_status.loc[s, "amount"]) for s in STATUS_ORDER],
-            [colors[s] for s in STATUS_ORDER], theme,
-            center_text=f"{int(by_status['n'].sum()):,} {t('rcv_invoices', lang)}",
-            customdata=[f"{int(by_status.loc[s, 'n']):,} {t('rcv_invoices', lang)}" for s in STATUS_ORDER],
-        )
+        # Paid invoices are 96 % of the value and would dwarf everything else, so they are only named in the caption:
+        # the chart compares the statuses that need attention.
+        st.markdown(f'<div class="section-label">{t("rcv_status_split2", lang)}</div>', unsafe_allow_html=True)
+        shown = [s_ for s_ in ("OPEN", "OVERDUE", "CREDITED", "WRITTEN_OFF") if s_ in by_status.index]
+        fig = go.Figure(go.Bar(
+            y=[t(STATUS_KEY[s_], lang) for s_ in shown], x=[float(by_status.loc[s_, "amount"]) for s_ in shown], orientation="h",
+            marker_color=[colors[s_] for s_ in shown], marker_line_width=0,
+            text=[f"n = {int(by_status.loc[s_, 'n']):,} · {format_currency(by_status.loc[s_, 'amount'])}" for s_ in shown],
+            textposition="outside", cliponaxis=False,
+            hovertemplate="%{y}: %{x:,.0f} kr<extra></extra>",
+        ))
+        fig.update_layout(height=380, margin=dict(l=10, r=150, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)",
+                          plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]))
+        fig.update_yaxes(autorange="reversed")
+        fig.update_xaxes(gridcolor=CHROME[theme]["grid"], title_text=t("rcv_invoice_value", lang))
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        if "PAID" in by_status.index:
+            st.caption(f"ℹ️ {t('rcv_paid_not_shown', lang).format(n=int(by_status.loc['PAID', 'n']), amount=format_currency(by_status.loc['PAID', 'amount']))}")
+        st.caption(t("rcv_status_help", lang))
 
     with right:
-        st.markdown(f'<div class="section-label">{t("rcv_ageing", lang)}</div>', unsafe_allow_html=True)
-        labels = [t(k, lang) if k.startswith("rcv_") else k for k, _, _ in AGEING_BUCKETS]
-        ageing = pd.DataFrame({"bucket": labels, "amount": 0.0})
-        for idx, amount in unpaid.groupby(unpaid["days_past_due"].map(_bucket))["open_amount"].sum().items():
-            ageing.loc[idx, "amount"] = amount
-        fig = bar_breakdown(
-            ageing, "bucket", "amount", None, "", theme, value_suffix=" kr", color_scale="sage" if PALETTE == "orchid-cobalt" else "warm",
-            x_title=t("rcv_days_past_due", lang), y_title=t("amount", lang),
-        )
-        fig.update_layout(height=380)
+        # The "not yet due" bucket (about 90 % of what is unpaid) hid the overdue buckets, so the chart shows only the
+        # overdue invoices by days past due, with count and amount on each bar; not yet due is a caption.
+        st.markdown(f'<div class="section-label">{t("rcv_ageing2", lang)}</div>', unsafe_allow_html=True)
+        idx = unpaid["days_past_due"].map(_bucket)
+        rows = []
+        for i, (key, _, _) in enumerate(AGEING_BUCKETS):
+            if i == 0:
+                continue
+            part = unpaid[idx == i]
+            rows.append({"bucket": key, "n": int(len(part)), "amount": float(part["open_amount"].sum())})
+        od = pd.DataFrame(rows)
+        fig = go.Figure(go.Bar(
+            x=od["bucket"], y=od["amount"], marker_color=colors["OVERDUE"], marker_line_width=0,
+            text=[f"n = {r.n}<br>{format_currency(r.amount)}" for r in od.itertuples()],
+            textposition="outside", cliponaxis=False, hovertemplate="%{x} " + t("rcv_days", lang) + ": %{y:,.0f} kr<extra></extra>",
+        ))
+        fig.update_layout(height=380, margin=dict(l=10, r=10, t=40, b=10), paper_bgcolor="rgba(0,0,0,0)",
+                          plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]))
+        fig.update_xaxes(title_text=t("rcv_days_past_due", lang))
+        fig.update_yaxes(gridcolor=CHROME[theme]["grid"], title_text=t("amount", lang), rangemode="tozero",
+                         range=[0, max(float(od["amount"].max()) * 1.3, 1.0)])
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        not_due = unpaid[idx == 0]
+        st.caption(f"ℹ️ {t('rcv_not_due_note', lang).format(n=len(not_due), amount=format_currency(not_due['open_amount'].sum()))}")
 
     st.write("")
     tl, tr = st.columns(2)

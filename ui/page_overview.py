@@ -82,13 +82,11 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
 
         with trend_col:
             st.markdown(f'<div class="section-label">{t("history", lang)}</div>', unsafe_allow_html=True)
-            # The key carries the language so the tags are re-labelled on a language switch
-            # (a plain key keeps the old-language labels); the choice is carried over by hand.
-            extra = st.multiselect(
-                t("extra_series", lang), options=list(_EXTRA_SERIES), key=f"overview_extra_series_{lang}",
-                default=st.session_state.get("overview_extra_sel", []), format_func=lambda k: t(k, lang),
-            )
-            st.session_state["overview_extra_sel"] = extra
+            # The picker sits below the two charts so the line chart and the map start at the same height.
+            # Its key carries the language so the tags are re-labelled on a language switch; the choice is
+            # carried over by hand, and the chart reads the widget's current value from session state.
+            extra_key = f"overview_extra_series_{lang}"
+            extra = st.session_state.get(extra_key, st.session_state.get("overview_extra_sel", []))
             if selected_year is not None:
                 history_df = get_monthly_trend_for_year(selected_year)
                 chart_granularity = "month"
@@ -126,6 +124,12 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
                 fig_map.update_layout(height=420)
                 st.plotly_chart(fig_map, use_container_width=True, config={"displayModeBar": False})
 
+        picked = st.multiselect(
+            t("extra_series", lang), options=list(_EXTRA_SERIES), key=extra_key,
+            default=st.session_state.get("overview_extra_sel", []), format_func=lambda k: t(k, lang),
+        )
+        st.session_state["overview_extra_sel"] = picked
+
         _fx_section(lang, theme)
 
 
@@ -136,24 +140,27 @@ def _fx_section(lang: str, theme: str) -> None:
         return
     st.write("")
     st.markdown(f'<div class="section-label">{t("fx_section", lang)}</div>', unsafe_allow_html=True)
+    from plotly.subplots import make_subplots
+
     years = fx["year"].astype(str)
-    fig = go.Figure()
-    fig.add_bar(x=years, y=fx["loss"], name=t("fx_loss", lang), marker_color=CATEGORICAL[theme][1], marker_line_width=0,
-                hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_loss", lang) + "</extra>")
-    fig.add_bar(x=years, y=-fx["gain"], name=t("fx_gain", lang), marker_color=CATEGORICAL[theme][0], marker_line_width=0,
-                hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_gain", lang) + "</extra>")
-    fig.add_trace(go.Scatter(
-        x=years, y=fx["net"], mode="markers+text", name=t("fx_net", lang),
-        marker=dict(symbol="diamond", size=10, color=CHROME[theme]["text_primary"]),
-        text=[f"{v:,.0f}".replace(",", " ").replace("-", "−") for v in fx["net"]], textposition="top center",
-        textfont=dict(color=CHROME[theme]["text_primary"], size=13),
-        hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_net", lang) + "</extra>",
-    ))
+    good, bad = tokens(theme)["good"], "#c0392b"
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.62, 0.38],
+                        subplot_titles=(f"{t('fx_loss', lang)} · {t('fx_gain', lang)}", t("fx_net", lang)))
+    for col, key, color in (("loss", "fx_loss", CATEGORICAL[theme][1]), ("gain", "fx_gain", CATEGORICAL[theme][0])):
+        fig.add_bar(x=years, y=fx[col], name=t(key, lang), marker_color=color, marker_line_width=0, row=1, col=1,
+                    text=[f"{v / 1000:,.0f}k" for v in fx[col]], textposition="outside", cliponaxis=False,
+                    hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t(key, lang) + "</extra>")
+    fig.add_bar(x=years, y=fx["net"], name=t("fx_net", lang), marker_color=[bad if v > 0 else good for v in fx["net"]],
+                marker_line_width=0, row=2, col=1, showlegend=False,
+                text=[f"{v:+,.0f}".replace(",", " ").replace("-", "−") for v in fx["net"]], textposition="outside", cliponaxis=False,
+                hovertemplate="%{x}: %{y:,.0f} kr<extra>" + t("fx_net", lang) + "</extra>")
     fig.update_layout(
-        barmode="relative", height=360, yaxis_title=t("amount", lang) + " (kr)", xaxis=dict(type="category"),
-        legend=dict(orientation="h", y=-0.2), margin=dict(t=20),
+        barmode="group", height=520, legend=dict(orientation="h", y=-0.1), margin=dict(t=30),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]),
     )
-    fig.update_yaxes(gridcolor=CHROME[theme]["grid"], zerolinecolor=CHROME[theme]["muted"])
+    fig.update_xaxes(type="category")
+    fig.update_yaxes(gridcolor=CHROME[theme]["grid"], zerolinecolor=CHROME[theme]["muted"], title_text="kr", row=1, col=1)
+    fig.update_yaxes(gridcolor=CHROME[theme]["grid"], zerolinecolor=CHROME[theme]["muted"], title_text="kr", row=2, col=1)
+    fig.update_yaxes(range=[min(fx["net"].min() * 1.6, -1000), max(fx["net"].max() * 1.6, 1000)], row=2, col=1)
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     st.caption(f"ℹ️ {t('fx_footnote', lang)}")
