@@ -1110,6 +1110,316 @@ TRANSLATIONS = {
         "pl": "Wymaga rejestru kodów pocztowych (Bring), aby ocenić, czy miasto pasuje do kodu.",
         "no": "Trenger et postnummerregister (Bring) for å avgjøre om en by passer til et postnummer.",
     },
+    "dq_impact_title": {
+        "en": "Effect on the numbers",
+        "pl": "Wpływ na liczby",
+        "no": "Effekt på tallene",
+    },
+    "dq_clean_upload": {
+        "en": "Optional: upload the clean export to compare with",
+        "pl": "Opcjonalnie: wgraj czysty eksport do porównania",
+        "no": "Valgfritt: last opp den rene eksporten for sammenligning",
+    },
+    "dq_clean_help": {
+        "en": "The clean export of the same run (same data without the injected defects). Read in memory only, like the first file.",
+        "pl": "Czysty eksport tego samego przebiegu (te same dane bez wstrzykniętych defektów). Czytany tylko w pamięci, jak pierwszy plik.",
+        "no": "Den rene eksporten fra samme kjøring (samme data uten de injiserte feilene). Leses bare i minnet, som den første filen.",
+    },
+    "dq_impact_note": {
+        "en": "KPIs are computed from the ledger sheet (Postingi_GL) and the sales sheet of each file: revenue = accounts 3000-3999, EBIT = accounts 3000-7999 (revenue positive), receivables = 1500, payables = 2400, bank = 1910; balances are at the last month of the year, flows are for the year. Invoices = distinct order_id by invoice year, vouchers = distinct voucher_number.",
+        "pl": "KPI liczone są z arkusza księgi (Postingi_GL) i arkusza sprzedaży każdego pliku: przychód = konta 3000-3999, EBIT = konta 3000-7999 (przychód dodatni), należności = 1500, zobowiązania = 2400, bank = 1910; salda są z ostatniego miesiąca roku, przepływy za rok. Faktury = unikalne order_id wg roku faktury, wouchery = unikalne voucher_number.",
+        "no": "KPI-ene beregnes fra hovedboksarket (Postingi_GL) og salgsarket i hver fil: inntekt = konto 3000-3999, EBIT = konto 3000-7999 (inntekt positiv), fordringer = 1500, gjeld = 2400, bank = 1910; saldoer er per siste måned i året, strømmer for året. Fakturaer = unike order_id etter fakturaår, bilag = unike voucher_number.",
+    },
+    "dq_no_clean": {
+        "en": "No clean export uploaded: the dirty KPIs are shown alone. The comparison needs a clean export with the sheets Postingi_GL (with date, account_number, amount and voucher_number) and Faktury_sprzedazy.",
+        "pl": "Nie wgrano czystego eksportu: pokazane są same KPI brudnego. Porównanie wymaga czystego eksportu z arkuszami Postingi_GL (z date, account_number, amount i voucher_number) oraz Faktury_sprzedazy.",
+        "no": "Ingen ren eksport er lastet opp: bare KPI-ene for den skitne vises. Sammenligningen krever en ren eksport med arkene Postingi_GL (med date, account_number, amount og voucher_number) og Faktury_sprzedazy.",
+    },
+    "dq_clean_missing": {
+        "en": "The clean file lacks: {names}. Counts or measures that need them are shown as — .",
+        "pl": "W czystym pliku brakuje: {names}. Liczby lub miary, które ich potrzebują, są pokazane jako — .",
+        "no": "Den rene filen mangler: {names}. Tall eller mål som trenger dem vises som — .",
+    },
+    "dq_clean_unusable": {
+        "en": "The clean file has no usable ledger sheet, so it cannot be compared.",
+        "pl": "Czysty plik nie ma użytecznego arkusza księgi, więc nie można go porównać.",
+        "no": "Den rene filen har ikke noe brukbart hovedboksark, så den kan ikke sammenlignes.",
+    },
+    "dq_col_year": {
+        "en": "Year",
+        "pl": "Rok",
+        "no": "År",
+    },
+    "dq_col_measure": {
+        "en": "Measure",
+        "pl": "Miara",
+        "no": "Mål",
+    },
+    "dq_col_dirty_kpi": {
+        "en": "Dirty",
+        "pl": "Brudny",
+        "no": "Skitten",
+    },
+    "dq_col_clean_kpi": {
+        "en": "Clean",
+        "pl": "Czysty",
+        "no": "Ren",
+    },
+    "dq_col_diff": {
+        "en": "Difference",
+        "pl": "Różnica",
+        "no": "Differanse",
+    },
+    "dq_col_pct": {
+        "en": "Difference %",
+        "pl": "Różnica %",
+        "no": "Differanse %",
+    },
+    "dq_col_month": {
+        "en": "Month",
+        "pl": "Miesiąc",
+        "no": "Måned",
+    },
+    "dq_drift_title": {
+        "en": "KPI drift per year: dirty against clean",
+        "pl": "Dryf KPI wg lat: brudny względem czystego",
+        "no": "KPI-avvik per år: skitten mot ren",
+    },
+    "dq_top_months_title": {
+        "en": "Months that differ most",
+        "pl": "Miesiące o największej różnicy",
+        "no": "Måneder med størst forskjell",
+    },
+    "dq_top_months_measure": {
+        "en": "Measure",
+        "pl": "Miara",
+        "no": "Mål",
+    },
+    "dq_m_revenue": {
+        "en": "Revenue",
+        "pl": "Przychód",
+        "no": "Inntekt",
+    },
+    "dq_m_ebit": {
+        "en": "Operating result (EBIT)",
+        "pl": "Wynik operacyjny (EBIT)",
+        "no": "Driftsresultat (EBIT)",
+    },
+    "dq_m_receivables": {
+        "en": "Receivables (1500)",
+        "pl": "Należności (1500)",
+        "no": "Fordringer (1500)",
+    },
+    "dq_m_payables": {
+        "en": "Supplier payables (2400)",
+        "pl": "Zobowiązania wobec dostawców (2400)",
+        "no": "Leverandørgjeld (2400)",
+    },
+    "dq_m_bank": {
+        "en": "Bank balance (1910)",
+        "pl": "Saldo banku (1910)",
+        "no": "Banksaldo (1910)",
+    },
+    "dq_m_invoices": {
+        "en": "Sales invoices (count)",
+        "pl": "Faktury sprzedaży (liczba)",
+        "no": "Salgsfakturaer (antall)",
+    },
+    "dq_m_vouchers": {
+        "en": "Vouchers (count)",
+        "pl": "Wouchery (liczba)",
+        "no": "Bilag (antall)",
+    },
+    "dq_family_effects_title": {
+        "en": "How each defect family bends the numbers",
+        "pl": "Jak każda rodzina defektów wypacza liczby",
+        "no": "Hvordan hver feilfamilie vrir tallene",
+    },
+    "dq_effect_col_defect": {
+        "en": "Defect",
+        "pl": "Defekt",
+        "no": "Feil",
+    },
+    "dq_effect_col_n": {
+        "en": "Records",
+        "pl": "Rekordy",
+        "no": "Poster",
+    },
+    "dq_effect_col_effect": {
+        "en": "Measured effect",
+        "pl": "Zmierzony efekt",
+        "no": "Målt effekt",
+    },
+    "dq_effect_col_explain": {
+        "en": "What it does",
+        "pl": "Co robi",
+        "no": "Hva den gjør",
+    },
+    "dqf_dup_sales": {
+        "en": "Duplicate sales invoices",
+        "pl": "Zduplikowane faktury sprzedaży",
+        "no": "Dupliserte salgsfakturaer",
+    },
+    "dqf_dup_sales_fx": {
+        "en": "net {v1} added to revenue, gross {v2} to receivables",
+        "pl": "netto {v1} dodane do przychodu, brutto {v2} do należności",
+        "no": "netto {v1} lagt til inntekt, brutto {v2} til fordringer",
+    },
+    "dqf_dup_sales_why": {
+        "en": "A re-issued invoice that nobody pays adds revenue, output VAT and a receivable that never closes (it ages into overdue and later a write-off).",
+        "pl": "Ponownie wystawiona faktura, której nikt nie płaci, dodaje przychód, VAT należny i należność, która nigdy się nie zamyka (starzeje się do przeterminowania, a potem odpisu).",
+        "no": "En gjenutstedt faktura som ingen betaler legger til inntekt, utgående MVA og en fordring som aldri lukkes (den eldes til forfalt og senere tap).",
+    },
+    "dqf_dup_purchase": {
+        "en": "Duplicate purchase invoices",
+        "pl": "Zduplikowane faktury zakupu",
+        "no": "Dupliserte innkjøpsfakturaer",
+    },
+    "dqf_dup_purchase_fx": {
+        "en": "open copies {v1} in payables, paid twice {v2} paid out twice",
+        "pl": "otwarte kopie {v1} w zobowiązaniach, zapłacone dwa razy {v2} wypłacone dwukrotnie",
+        "no": "åpne kopier {v1} i gjeld, betalt to ganger {v2} utbetalt to ganger",
+    },
+    "dqf_dup_purchase_why": {
+        "en": "An open copy inflates supplier payables (2400) and cost; a copy paid twice sends the cash out twice; a reversed copy nets to zero but leaves two vouchers.",
+        "pl": "Otwarta kopia zawyża zobowiązania wobec dostawców (2400) i koszty; kopia zapłacona dwa razy wysyła gotówkę dwukrotnie; storno daje zero, ale zostawia dwa wouchery.",
+        "no": "En åpen kopi blåser opp leverandørgjelden (2400) og kostnaden; en kopi betalt to ganger sender kontantene ut to ganger; en reversert kopi går i null, men etterlater to bilag.",
+    },
+    "dqf_unbalanced": {
+        "en": "Unbalanced vouchers",
+        "pl": "Niezbilansowane wouchery",
+        "no": "Ubalanserte bilag",
+    },
+    "dqf_unbalanced_fx": {
+        "en": "total gap {v1} in {v2} months",
+        "pl": "łączna różnica {v1} w {v2} miesiącach",
+        "no": "samlet differanse {v1} i {v2} måneder",
+    },
+    "dqf_unbalanced_why": {
+        "en": "The debit and credit sides differ, so the balance sheet does not balance in the months of the voucher (the balance check fails); a flipped sign moves twice the VAT.",
+        "pl": "Strona Wn i Ma się różni, więc bilans nie zgadza się w miesiącach vouchera (kontrola bilansu nie przechodzi); odwrócony znak przesuwa dwukrotny VAT.",
+        "no": "Debet- og kreditsiden er ulike, så balansen stemmer ikke i bilagets måneder (balansekontrollen feiler); et snudd fortegn flytter dobbel MVA.",
+    },
+    "dqf_missing_vat": {
+        "en": "Missing VAT code",
+        "pl": "Brak kodu VAT",
+        "no": "Manglende MVA-kode",
+    },
+    "dqf_missing_vat_fx": {
+        "en": "about {v1} of input VAT not claimed (25 % of the net)",
+        "pl": "ok. {v1} VAT naliczonego nieodliczone (25 % netto)",
+        "no": "omtrent {v1} inngående MVA ikke krevd (25 % av netto)",
+    },
+    "dqf_missing_vat_why": {
+        "en": "The expense is booked without VAT, so input VAT and the VAT settlement are understated and cost is overstated by the VAT.",
+        "pl": "Koszt zaksięgowany bez VAT, więc VAT naliczony i rozliczenie VAT są zaniżone, a koszt zawyżony o VAT.",
+        "no": "Kostnaden bokføres uten MVA, så inngående MVA og MVA-oppgjøret er for lave og kostnaden for høy med MVA.",
+    },
+    "dqf_miscoded": {
+        "en": "Miscoded account (department)",
+        "pl": "Błędne konto (dział)",
+        "no": "Feil konto (avdeling)",
+    },
+    "dqf_miscoded_fx": {
+        "en": "{v1} moved between departments",
+        "pl": "{v1} przeniesione między działami",
+        "no": "{v1} flyttet mellom avdelinger",
+    },
+    "dqf_miscoded_why": {
+        "en": "Totals and EBIT are unchanged, but the cost lands in the wrong department, so department results and the budget variance are wrong.",
+        "pl": "Sumy i EBIT się nie zmieniają, ale koszt trafia do złego działu, więc wyniki działów i odchylenie od budżetu są błędne.",
+        "no": "Summer og EBIT er uendret, men kostnaden havner i feil avdeling, så avdelingsresultater og budsjettavvik blir feil.",
+    },
+    "dqf_net_vat": {
+        "en": "Net + VAT ≠ gross",
+        "pl": "Netto + VAT ≠ brutto",
+        "no": "Netto + MVA ≠ brutto",
+    },
+    "dqf_net_vat_fx": {
+        "en": "net amounts {v1} off",
+        "pl": "kwoty netto zawyżone o {v1}",
+        "no": "nettobeløp {v1} for høye",
+    },
+    "dqf_net_vat_why": {
+        "en": "The invoice does not add up, so the booked cost or payable differs from the document by the gap.",
+        "pl": "Faktura się nie sumuje, więc zaksięgowany koszt lub zobowiązanie różni się od dokumentu o tę różnicę.",
+        "no": "Fakturaen summerer seg ikke, så bokført kostnad eller gjeld avviker fra dokumentet med differansen.",
+    },
+    "dqf_wrong_customer": {
+        "en": "Receivable on the wrong customer",
+        "pl": "Należność na złym kliencie",
+        "no": "Fordring på feil kunde",
+    },
+    "dqf_wrong_customer_fx": {
+        "en": "{v1} sits on the wrong customers",
+        "pl": "{v1} jest na złych klientach",
+        "no": "{v1} ligger på feil kunder",
+    },
+    "dqf_wrong_customer_why": {
+        "en": "Total receivables are right, but customer balances, ageing per customer and dunning are wrong.",
+        "pl": "Suma należności jest poprawna, ale salda klientów, wiekowanie wg klienta i monity są błędne.",
+        "no": "Total fordring er riktig, men kundesaldoer, aldersfordeling per kunde og purring blir feil.",
+    },
+    "dqf_due_dates": {
+        "en": "Due before invoice date",
+        "pl": "Termin przed datą faktury",
+        "no": "Forfall før fakturadato",
+    },
+    "dqf_due_dates_fx": {
+        "en": "{n} invoices look overdue on day one",
+        "pl": "{n} faktur wygląda na przeterminowane od pierwszego dnia",
+        "no": "{n} fakturaer ser forfalt ut fra dag én",
+    },
+    "dqf_due_dates_why": {
+        "en": "Ageing, overdue share and default interest start too early.",
+        "pl": "Wiekowanie, udział przeterminowanych i odsetki za zwłokę zaczynają się za wcześnie.",
+        "no": "Aldersfordeling, andel forfalt og forsinkelsesrenter starter for tidlig.",
+    },
+    "dqf_terms": {
+        "en": "Missing payment terms",
+        "pl": "Brak terminu płatności",
+        "no": "Manglende betalingsbetingelser",
+    },
+    "dqf_terms_fx": {
+        "en": "{n} invoices without a due date",
+        "pl": "{n} faktur bez terminu",
+        "no": "{n} fakturaer uten forfallsdato",
+    },
+    "dqf_terms_why": {
+        "en": "These invoices never become overdue in the ageing, so receivable risk is understated.",
+        "pl": "Te faktury nigdy nie stają się przeterminowane we wiekowaniu, więc ryzyko należności jest zaniżone.",
+        "no": "Disse fakturaene blir aldri forfalt i aldersfordelingen, så fordringsrisikoen undervurderes.",
+    },
+    "dqf_weekend": {
+        "en": "Weekend postings",
+        "pl": "Księgowania w weekend",
+        "no": "Bokføring i helg",
+    },
+    "dqf_weekend_fx": {
+        "en": "{n} vouchers dated on a weekend",
+        "pl": "{n} voucherów z datą w weekend",
+        "no": "{n} bilag datert i helg",
+    },
+    "dqf_weekend_why": {
+        "en": "Amounts are right, but cost lands on a non-working day: timing, cut-off and working-day reports are off.",
+        "pl": "Kwoty są poprawne, ale koszt trafia na dzień wolny: czas, odcięcie okresu i raporty dni roboczych są przesunięte.",
+        "no": "Beløpene er riktige, men kostnaden havner på en fridag: tidspunkt, periodeavgrensning og rapporter for virkedager forskyves.",
+    },
+    "dqf_master": {
+        "en": "Customer master data",
+        "pl": "Dane podstawowe klientów",
+        "no": "Kundestamdata",
+    },
+    "dqf_master_fx": {
+        "en": "{n} customers with a changed name",
+        "pl": "{n} klientów ze zmienioną nazwą",
+        "no": "{n} kunder med endret navn",
+    },
+    "dqf_master_why": {
+        "en": "Names, postal codes and customer numbers do not move the money, but they break joins, duplicate customers in reports and mail.",
+        "pl": "Nazwy, kody pocztowe i numery klientów nie przesuwają pieniędzy, ale psują złączenia, dublują klientów w raportach i wysyłkach.",
+        "no": "Navn, postnumre og kundenumre flytter ikke pengene, men ødelegger koblinger og dupliserer kunder i rapporter og utsendelser.",
+    },
     "fx_currency": {"en": "Currency", "pl": "Waluta", "no": "Valuta"},
     "fx_foreign_amount": {"en": "Foreign amount (gross)", "pl": "Kwota w walucie (brutto)", "no": "Beløp i valuta (brutto)"},
     "fx_rate": {"en": "Rate (NOK per unit)", "pl": "Kurs (NOK za jednostkę)", "no": "Kurs (NOK per enhet)"},

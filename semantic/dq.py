@@ -47,7 +47,9 @@ def file_hash(data: bytes) -> str:
 
 
 @st.cache_data(show_spinner=False, max_entries=4)
-def _read_cached(_hash: str, _data: bytes) -> dict[str, pd.DataFrame]:
+def _read_cached(file_digest: str, _data: bytes) -> dict[str, pd.DataFrame]:
+    # file_digest is the cache key (a parameter starting with an underscore is NOT hashed by st.cache_data, so the
+    # bytes are excluded and the digest must be a normal parameter, else every file would share one cache entry)
     return read_workbook(_data)
 
 

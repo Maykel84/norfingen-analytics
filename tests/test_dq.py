@@ -74,3 +74,11 @@ def test_reference_dirty_export_counts():
     ov = dq.gt_overview(dq.ground_truth(sheets))
     assert ov["total"] == 350
     assert [ov["by_family"][f] for f in dq.FAMILY_ORDER] == [26, 48, 104, 172]
+
+
+def test_load_export_cache_is_keyed_by_file_content():
+    a = _workbook({"Sheet": pd.DataFrame({"x": [1]})})
+    b = _workbook({"Sheet": pd.DataFrame({"x": [2]})})
+    assert dq.load_export(a)["Sheet"]["x"].tolist() == [1]
+    assert dq.load_export(b)["Sheet"]["x"].tolist() == [2]   # a different file must not get the first one's cached sheets
+    assert dq.load_export(a)["Sheet"]["x"].tolist() == [1]

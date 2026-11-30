@@ -3,7 +3,7 @@ import streamlit as st
 
 import plotly.graph_objects as go
 
-from semantic import dq, dq_detectors, dq_scoring
+from semantic import dq, dq_detectors, dq_impact, dq_scoring
 from ui.charts import CHROME, DIVERSE
 from ui.components import format_int, format_pct, kpi_tile
 from ui.i18n import t
@@ -40,7 +40,8 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     gt = dq.ground_truth(sheets)
     if gt is None:
         st.info(t("dq_no_ground_truth", lang))
-        _detectors(sheets, lang)
+        results = _detectors(sheets, lang)
+        _impact(sheets, results, lang, theme)
         return
     ov = dq.gt_overview(gt)
 
@@ -101,6 +102,7 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     st.caption(f"ℹ️ {t('dq_gt_note', lang)}")
     results = _detectors(sheets, lang)
     _scoring(sheets, gt, results, lang, theme)
+    _impact(sheets, results, lang, theme)
 
 
 def _fmt(df: pd.DataFrame) -> pd.DataFrame:
@@ -211,3 +213,77 @@ def _scoring(sheets: dict, gt: pd.DataFrame, results: dict, lang: str, theme: st
         t("dq_col_reason", lang): nd["reason"].map(lambda r: t(f"dq_nd_{r}", lang)),
         t("dq_col_check", lang): nd["invariant"],
     }), use_container_width=True, hide_index=True, height=520)
+
+
+def _money(v) -> str:
+    return "—" if v is None or pd.isna(v) else f"{v:,.0f}".replace(",", " ")
+
+
+def _impact(sheets: dict, results: dict, lang: str, theme: str) -> None:
+    st.write("")
+    _section(t("dq_impact_title", lang))
+    st.caption(f"ℹ️ {t('dq_impact_note', lang)}")
+    dirty_y, dirty_m = dq_impact.yearly_kpis(sheets), dq_impact.monthly_kpis(sheets)
+    clean_up = st.file_uploader(t("dq_clean_upload", lang), type=["xlsx"], key="dq_upload_clean", help=t("dq_clean_help", lang))
+    clean_y = clean_m = None
+    if clean_up is not None:
+        try:
+            with st.spinner(t("loading_data", lang)):
+                clean_sheets = dq.load_export(clean_up.getvalue())
+        except Exception as exc:
+            st.error(t("dq_read_error", lang).format(error=str(exc)[:200]))
+            clean_sheets = None
+        if clean_sheets is not None:
+            clean_y, clean_m = dq_impact.yearly_kpis(clean_sheets), dq_impact.monthly_kpis(clean_sheets)
+            if clean_y is None:
+                st.warning(t("dq_clean_unusable", lang))
+            else:
+                lacks = dq_impact.missing_for_comparison(clean_sheets)
+                if lacks:
+                    st.warning(t("dq_clean_missing", lang).format(names=", ".join(lacks)))
+    if dirty_y is None:
+        st.warning(t("dq_clean_unusable", lang))
+    elif clean_y is None:
+        if clean_up is None:
+            st.info(t("dq_no_clean", lang))
+        show = dirty_y.melt("year", list(dq_impact.MEASURES), var_name="measure", value_name="value")
+        show["measure"] = pd.Categorical(show["measure"], dq_impact.MEASURES, ordered=True)
+        show = show.sort_values(["measure", "year"])
+        st.dataframe(pd.DataFrame({
+            t("dq_col_measure", lang): show["measure"].astype(str).map(lambda m: t(f"dq_m_{m}", lang)),
+            t("dq_col_year", lang): show["year"].astype(str), t("dq_col_dirty_kpi", lang): show["value"].map(_money),
+        }), use_container_width=True, hide_index=True, height=360)
+    else:
+        _section(t("dq_drift_title", lang))
+        drift = dq_impact.drift_table(dirty_y, clean_y)
+        st.dataframe(pd.DataFrame({
+            t("dq_col_measure", lang): drift["measure"].astype(str).map(lambda m: t(f"dq_m_{m}", lang)),
+            t("dq_col_year", lang): drift["year"].astype(str),
+            t("dq_col_dirty_kpi", lang): drift["dirty"].map(_money), t("dq_col_clean_kpi", lang): drift["clean"].map(_money),
+            t("dq_col_diff", lang): drift["diff"].map(lambda v: "—" if pd.isna(v) else f"{v:+,.0f}".replace(",", " ")),
+            t("dq_col_pct", lang): drift["pct"].map(lambda v: "—" if pd.isna(v) else f"{v:+.2f} %"),
+        }), use_container_width=True, hide_index=True, height=520)
+        _section(t("dq_top_months_title", lang))
+        measure = st.selectbox(t("dq_top_months_measure", lang), list(dq_impact.FLOW + dq_impact.BALANCE), key=f"dq_top_measure_{lang}",
+                               format_func=lambda m: t(f"dq_m_{m}", lang))
+        top = dq_impact.top_months(dirty_m, clean_m, measure)
+        st.dataframe(pd.DataFrame({
+            t("dq_col_month", lang): top["month"].dt.strftime("%Y-%m"),
+            t("dq_col_dirty_kpi", lang): top["dirty"].map(_money), t("dq_col_clean_kpi", lang): top["clean"].map(_money),
+            t("dq_col_diff", lang): top["diff"].map(lambda v: f"{v:+,.0f}".replace(",", " ")),
+            t("dq_col_pct", lang): top["pct"].map(lambda v: "—" if pd.isna(v) else f"{v:+.2f} %"),
+        }), use_container_width=True, hide_index=True)
+
+    # ---- how each family bends the numbers (measured from the hits, no clean file needed) --------------------------
+    st.write("")
+    _section(t("dq_family_effects_title", lang))
+    rows = []
+    for e in dq_impact.family_effects(sheets, results):
+        v1 = _money(e["value"]) + " kr" if e["value"] is not None else ""
+        v2 = _money(e["value2"]) + (" kr" if e["key"] in ("dup_sales", "dup_purchase") else "") if e["value2"] is not None else ""
+        rows.append({
+            t("dq_effect_col_defect", lang): t(f"dqf_{e['key']}", lang), t("dq_effect_col_n", lang): e["n"],
+            t("dq_effect_col_effect", lang): t(f"dqf_{e['key']}_fx", lang).format(v1=v1, v2=v2, n=e["n"]),
+            t("dq_effect_col_explain", lang): t(f"dqf_{e['key']}_why", lang),
+        })
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True, height=440)
