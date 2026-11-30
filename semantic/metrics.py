@@ -583,6 +583,59 @@ def get_budget_vs_actual() -> pd.DataFrame:
     return df.drop(columns="month").reset_index(drop=True)
 
 
+def get_project_monthly() -> pd.DataFrame:
+    """Per project and month, from the LEDGER: revenue (account 3000 by project_id, net of credit notes, which
+    carry the project of their invoice) and labour cost (5000/5099/5400/5420 by project_id, in proportion to the
+    hours logged on projects that month), plus the hours logged on the project (hour_entries.project_id).
+    Only labour is allocated to a project: COGS and overhead are not. Lines with no project (internal work,
+    sickness, leave) are left out here."""
+    sql = """
+        WITH led AS (
+            SELECT DATE_TRUNC('month', v.date) AS period, p.project_id,
+                   -SUM(p.amount) FILTER (WHERE p.account_number = 3000) AS revenue,
+                   SUM(p.amount) FILTER (WHERE p.account_number IN (5000, 5099, 5400, 5420)) AS labor_cost
+            FROM postings p JOIN vouchers v ON v.id = p.voucher_id
+            WHERE p.project_id IS NOT NULL GROUP BY 1, 2
+        ),
+        hrs AS (
+            SELECT DATE_TRUNC('month', date) AS period, project_id, SUM(hours) AS hours
+            FROM hour_entries WHERE project_id IS NOT NULL GROUP BY 1, 2
+        )
+        SELECT COALESCE(l.period, h.period) AS period, COALESCE(l.project_id, h.project_id) AS project_id,
+               COALESCE(l.revenue, 0) AS revenue, COALESCE(l.labor_cost, 0) AS labor_cost, COALESCE(h.hours, 0) AS hours
+        FROM led l FULL JOIN hrs h ON h.period = l.period AND h.project_id = l.project_id
+        ORDER BY 1, 2
+    """
+    df = run_query(sql)
+    df["period"] = _to_naive_datetime(df["period"])
+    for col in ("revenue", "labor_cost", "hours"):
+        df[col] = df[col].astype(float)
+    return df
+
+
+def get_projects() -> pd.DataFrame:
+    """One row per project (id, number, name, customer, start_date, status)."""
+    df = run_query(
+        "SELECT pr.id AS project_id, pr.number, pr.name, c.name AS customer, pr.start_date, pr.status "
+        "FROM projects pr JOIN customers c ON c.id = pr.customer_id ORDER BY pr.id"
+    )
+    df["start_date"] = pd.to_datetime(df["start_date"])
+    return df
+
+
+def get_labor_total_monthly() -> pd.DataFrame:
+    """Total labour cost (5000/5099/5400/5420, with and without a project) per month, to show what share
+    of the payroll carries a project."""
+    df = run_query(
+        "SELECT DATE_TRUNC('month', v.date) AS period, SUM(p.amount) AS labor_cost "
+        "FROM postings p JOIN vouchers v ON v.id = p.voucher_id "
+        "WHERE p.account_number IN (5000, 5099, 5400, 5420) GROUP BY 1 ORDER BY 1"
+    )
+    df["period"] = _to_naive_datetime(df["period"])
+    df["labor_cost"] = df["labor_cost"].astype(float)
+    return df
+
+
 def snap_to_full_months(date_range: tuple) -> tuple | None:
     """Align a (start, end) range to whole months for profit/cost/margin: start
     moves to the 1st of its month, end to the last day of its month, then end is

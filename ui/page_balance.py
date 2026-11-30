@@ -5,7 +5,7 @@ from semantic.metrics import (
     BALANCE_ASSET_SERIES, BALANCE_EQUITY_SERIES, BALANCE_LIABILITY_SERIES, balance_check_max, get_balance_monthly,
     get_fixed_assets_monthly, get_partial_months_in_range,
 )
-from ui.charts import SEQUENTIAL, SEQUENTIAL_WARM, line_over_time, ramp_colors, stacked_bars_colored
+from ui.charts import DIVERSE, SEQUENTIAL, SEQUENTIAL_WARM, line_over_time, ramp_colors, stacked_bars_colored
 from ui.components import format_currency, format_pct, kpi_tile
 from ui.i18n import t
 
@@ -63,10 +63,11 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
 
     # ---- liabilities and equity: debt in the orchid ramp, equity in cobalt ---------
     _section(t("bs_liab_equity_chart", lang))
-    liab = _series(view, BALANCE_LIABILITY_SERIES, SEQUENTIAL_WARM[theme], lang)
-    eq = _series(view, BALANCE_EQUITY_SERIES, SEQUENTIAL[theme], lang)
+    used = [c for c in (*BALANCE_LIABILITY_SERIES, *BALANCE_EQUITY_SERIES) if (view[c].abs() > 0.005).any()]
+    palette = DIVERSE[theme]
+    liab_eq = [(c, t(f"bs_{c}", lang), palette[i % len(palette)]) for i, c in enumerate(used)]
     fig = stacked_bars_colored(
-        view, "period", liab + eq, theme,
+        view, "period", liab_eq, theme,
         partial_periods=open_months, partial_label=t("partial_month_label", lang), y_title=t("amount", lang),
     )
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
@@ -82,6 +83,9 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         melted, "period", "value", t("measure_label", lang), "", theme, value_suffix=" kr",
         x_title=t("month", lang), y_title=t("amount", lang), granularity="month",
     )
+    line_colors = {labels["cost"]: DIVERSE[theme][0], labels["accumulated_depreciation"]: DIVERSE[theme][1], labels["net"]: DIVERSE[theme][2]}
+    fig.for_each_trace(lambda tr: tr.update(line=dict(color=line_colors[tr.name]), marker=dict(color=line_colors[tr.name]))
+                       if tr.name in line_colors else None)
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
     # ---- balance check (all months, not just the view) ---------------------------------

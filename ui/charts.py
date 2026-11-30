@@ -40,6 +40,14 @@ SEQUENTIAL_WARM = {
     "dark": ["#3d2c1c", "#6b4423", "#96592a", "#c97830", "#d99456", "#e6ac7a", "#f0c39c"],
 }
 
+# Distinct hues (blue, orange, teal, magenta, gold, green, violet, crimson, slate) for stacked charts whose series must be
+# told apart at a glance (the ramps put neighbouring series in near-identical shades).
+DIVERSE = {
+    "light": ["#2f6fdb", "#e8833a", "#1b9e8a", "#c2379d", "#d9a520", "#5aa02c", "#7a52c7", "#d6453d", "#5f7385"],
+    "dark": ["#6aa0f5", "#f0a066", "#4fd1bd", "#e66bc2", "#f0c040", "#8fcf5a", "#a98af0", "#f0716b", "#94a8ba"],
+}
+
+
 STATUS = {"good": "#0ca30c", "warning": "#fab219", "serious": "#ec835a", "critical": "#d03b3b"}
 
 # Which CATEGORICAL slot each measure gets when a chart draws it as a lone

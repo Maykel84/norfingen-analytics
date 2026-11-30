@@ -4,7 +4,7 @@ import streamlit as st
 from semantic.metrics import (
     get_cost_by_category_monthly, get_customer_profitability, get_employee_utilization, get_partial_months_in_range,
 )
-from ui.charts import bar_breakdown, stacked_bar_over_time
+from ui.charts import DIVERSE, bar_breakdown, stacked_bars_colored
 from ui.components import format_currency, format_int, format_pct, kpi_tile
 from ui.i18n import t, t_department
 
@@ -91,14 +91,11 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     _section(t("prf_cost_by_category", lang))
     view = costs if selected_year is None else costs[costs["period"].dt.year == selected_year]
     if not view.empty:
-        fig = stacked_bar_over_time(
-            view, "period",
-            {
-                "cogs_passthrough": t("prf_cat_cogs", lang), "labor": t("prf_cat_labor", lang),
-                "operating": t("prf_cat_operating", lang), "equipment": t("prf_cat_equipment", lang),
-            },
-            theme, x_title=t("month", lang), y_title=t("amount", lang),
-        )
+        series = [
+            ("cogs_passthrough", t("prf_cat_cogs", lang), DIVERSE[theme][0]), ("labor", t("prf_cat_labor", lang), DIVERSE[theme][1]),
+            ("operating", t("prf_cat_operating", lang), DIVERSE[theme][2]), ("equipment", t("prf_cat_equipment", lang), DIVERSE[theme][3]),
+        ]
+        fig = stacked_bars_colored(view, "period", series, theme, x_title=t("month", lang), y_title=t("amount", lang))
         fig.update_layout(height=420, legend=dict(y=-0.3))
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
         if get_partial_months_in_range((view["period"].min().date(), pd.Timestamp.max.date())):

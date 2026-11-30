@@ -612,3 +612,14 @@ def test_budget_vs_actual_keeps_closed_months_and_ledger_sign():
     assert list(df["period"].dt.strftime("%Y-%m")) == ["2025-12", "2026-10"]  # the open month is dropped
     assert list(df["group"]) == ["revenue", "labor"]
     assert (df["actual_amount"] - df["budget_amount"]).tolist() == df["variance_amount"].tolist()
+
+
+# --- Projects (round 4 step 6D) -----------------------------------------------------------
+
+def test_project_monthly_types_and_revenue_sign():
+    raw = pd.DataFrame({"period": ["2025-01-01"], "project_id": [1], "revenue": ["100"], "labor_cost": ["30"], "hours": ["10"]})
+    with patch.object(metrics, "run_query", return_value=raw) as rq:
+        df = metrics.get_project_monthly()
+    sql = rq.call_args.args[0]
+    assert "-SUM(p.amount) FILTER (WHERE p.account_number = 3000)" in sql and "5420" in sql
+    assert df.loc[0, "revenue"] == 100.0 and df.loc[0, "hours"] == 10.0
