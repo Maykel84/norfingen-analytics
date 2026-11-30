@@ -101,9 +101,10 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         fig = go.Figure(go.Bar(
             y=[t(STATUS_KEY[s_], lang) for s_ in shown], x=[float(by_status.loc[s_, "amount"]) for s_ in shown], orientation="h",
             marker_color=[colors[s_] for s_ in shown], marker_line_width=0,
-            text=[f"n = {int(by_status.loc[s_, 'n']):,} · {format_currency(by_status.loc[s_, 'amount'])}" for s_ in shown],
+            text=[format_currency(by_status.loc[s_, "amount"]) for s_ in shown],
             textposition="outside", cliponaxis=False,
-            hovertemplate="%{y}: %{x:,.0f} kr<extra></extra>",
+            customdata=[int(by_status.loc[s_, "n"]) for s_ in shown],
+            hovertemplate="%{y}: %{x:,.0f} kr · %{customdata} " + t("rcv_inv_short", lang) + "<extra></extra>",
         ))
         fig.update_layout(height=380, margin=dict(l=10, r=150, t=10, b=10), paper_bgcolor="rgba(0,0,0,0)",
                           plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]))
@@ -128,8 +129,9 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         od = pd.DataFrame(rows)
         fig = go.Figure(go.Bar(
             x=od["bucket"], y=od["amount"], marker_color=colors["OVERDUE"], marker_line_width=0,
-            text=[f"n = {r.n}<br>{format_currency(r.amount)}" for r in od.itertuples()],
-            textposition="outside", cliponaxis=False, hovertemplate="%{x} " + t("rcv_days", lang) + ": %{y:,.0f} kr<extra></extra>",
+            text=[format_currency(r.amount) for r in od.itertuples()], customdata=od["n"],
+            textposition="outside", cliponaxis=False,
+            hovertemplate="%{x} " + t("rcv_days", lang) + ": %{y:,.0f} kr · %{customdata} " + t("rcv_inv_short", lang) + "<extra></extra>",
         ))
         fig.update_layout(height=380, margin=dict(l=10, r=10, t=40, b=10), paper_bgcolor="rgba(0,0,0,0)",
                           plot_bgcolor="rgba(0,0,0,0)", font=dict(color=CHROME[theme]["text_secondary"]))

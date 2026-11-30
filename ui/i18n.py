@@ -323,6 +323,7 @@ TRANSLATIONS = {
     "rcv_written_off_net": {"en": "Written off (net)", "pl": "Spisane (netto)", "no": "Tapsført (netto)"},
     "rcv_written_off_gross": {"en": "Written off (gross)", "pl": "Spisane (brutto)", "no": "Tapsført (brutto)"},
     "rcv_paid_late_count": {"en": "Paid late", "pl": "Zapłacone z opóźnieniem", "no": "Betalt for sent"},
+    "rcv_inv_short": {"en": "inv.", "pl": "fakt.", "no": "fakt."},
     "rcv_status_split2": {
         "en": "Unpaid, credited and written-off invoices (paid not shown)",
         "pl": "Faktury niezapłacone, skorygowane i spisane (bez zapłaconych)",
