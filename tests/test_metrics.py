@@ -583,3 +583,16 @@ def test_fx_documents_union_and_difference():
     sql = rq.call_args.args[0]
     assert "supplier_invoices" in sql and "cogs_payables" in sql and "currency IS NOT NULL" in sql
     assert df.loc[0, "fx_difference"] == pytest.approx(-0.5) and pd.isna(df.loc[1, "fx_difference"])
+
+
+# --- Departments (round 4 step 6B) --------------------------------------------------------
+
+def test_department_ledger_groups_and_sign():
+    raw = pd.DataFrame({
+        "period": ["2025-01-01"] * 4, "department_id": [1, 2, 4, 4], "department": ["Salg", "Leveranse", "Økonomi", "Økonomi"],
+        "account_number": [3000, 4291, 5000, 6300], "account": ["a", "b", "c", "d"], "amount": ["-100", "40", "30", "10"],
+    })
+    with patch.object(metrics, "run_query", return_value=raw), patch.object(metrics, "exclude_partial_months", side_effect=lambda r: r):
+        df = metrics.get_department_ledger()
+    assert list(df["group"]) == ["revenue", "delivery", "labor", "other"]
+    assert -df["amount"].sum() == pytest.approx(20.0)  # operating result = -sum of the lines

@@ -510,6 +510,54 @@ def get_fx_rates() -> pd.DataFrame:
     return df
 
 
+def get_department_ledger(date_range: tuple | None = None) -> pd.DataFrame:
+    """Operating ledger lines (accounts 3000-7999) per month, department and account, for FULL months
+    only. amount is in the ledger's sign (cost positive, revenue negative), so a department's result is
+    -SUM(amount); the sum over all departments is the operating result (EBIT) of v_pl_monthly. Every
+    operating line carries a department (revenue: Salg; the others are cost centres)."""
+    rng = exclude_partial_months(date_range)
+    where_sql, params = _date_range_clause(rng, "v.date")
+    sql = f"""
+        SELECT DATE_TRUNC('month', v.date) AS period, p.department_id, d.name AS department,
+               p.account_number, a.name AS account, SUM(p.amount) AS amount
+        FROM postings p
+        JOIN vouchers v ON v.id = p.voucher_id
+        JOIN accounts a ON a.number = p.account_number
+        LEFT JOIN departments d ON d.id = p.department_id
+        WHERE p.account_number BETWEEN 3000 AND 7999 {where_sql}
+        GROUP BY 1, 2, 3, 4, 5
+        ORDER BY 1, 2, 4
+    """
+    df = run_query(sql, params)
+    df["period"] = _to_naive_datetime(df["period"])
+    df["amount"] = df["amount"].astype(float)
+    df["department"] = df["department"].fillna("—")
+    df["group"] = pd.cut(df["account_number"], [2999, 3999, 4999, 5999, 7999],
+                         labels=["revenue", "delivery", "labor", "other"]).astype(str)
+    return df
+
+
+def get_department_headcount_monthly() -> pd.DataFrame:
+    """Roster headcount at the end of each month per department (employments started and not ended,
+    employees.department_id): period, department, headcount."""
+    emp = run_query(
+        "SELECT emp.employee_id, d.name AS department, emp.start_date, emp.end_date "
+        "FROM employments emp JOIN employees e ON e.id = emp.employee_id "
+        "LEFT JOIN departments d ON d.id = e.department_id"
+    ).copy()
+    emp["start_date"] = pd.to_datetime(emp["start_date"])
+    emp["end_date"] = pd.to_datetime(emp["end_date"])
+    months = run_query("SELECT month FROM v_headcount_monthly ORDER BY month")["month"]
+    rows = []
+    for month in months:
+        first = pd.Timestamp(month + "-01")
+        last = first + pd.offsets.MonthEnd(0)
+        on = emp[(emp["start_date"] <= last) & (emp["end_date"].isna() | (emp["end_date"] > last))]
+        for dep, n in on.groupby("department")["employee_id"].nunique().items():
+            rows.append({"period": first, "department": dep, "headcount": int(n)})
+    return pd.DataFrame(rows, columns=["period", "department", "headcount"])
+
+
 def snap_to_full_months(date_range: tuple) -> tuple | None:
     """Align a (start, end) range to whole months for profit/cost/margin: start
     moves to the 1st of its month, end to the last day of its month, then end is
