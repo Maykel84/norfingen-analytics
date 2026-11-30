@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from semantic import dq
+from semantic import dq, dq_detectors
 from ui.components import format_int, kpi_tile
 from ui.i18n import t
 
@@ -37,6 +37,7 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
     gt = dq.ground_truth(sheets)
     if gt is None:
         st.info(t("dq_no_ground_truth", lang))
+        _detectors(sheets, lang)
         return
     ov = dq.gt_overview(gt)
 
@@ -95,3 +96,35 @@ def render(lang: str, theme: str, selected_year: int | None) -> None:
         t("dq_col_detection", lang): view["detection"],
     }), use_container_width=True, hide_index=True, height=460)
     st.caption(f"ℹ️ {t('dq_gt_note', lang)}")
+    _detectors(sheets, lang)
+
+
+def _fmt(df: pd.DataFrame) -> pd.DataFrame:
+    """Display copy of a hits table: dates as text, lists joined, no float noise."""
+    out = df.copy()
+    for c in out.columns:
+        if pd.api.types.is_datetime64_any_dtype(out[c]):
+            out[c] = out[c].dt.strftime("%Y-%m-%d")
+        elif out[c].map(lambda v: isinstance(v, (list, set, tuple))).any():
+            out[c] = out[c].map(lambda v: ", ".join(map(str, v)) if isinstance(v, (list, set, tuple)) else v)
+    return out
+
+
+def _detectors(sheets: dict, lang: str) -> None:
+    st.write("")
+    _section(t("dq_detectors_title", lang))
+    st.caption(f"ℹ️ {t('dq_detectors_note', lang)}")
+    results = dq_detectors.run_all(sheets)
+    for rule in dq_detectors.RULES:
+        hits = results[rule.key]
+        n = dq_detectors.hit_count(rule, hits)
+        ref = f" · {t('dq_reference', lang).format(n=rule.expected)}" if rule.expected is not None else ""
+        with st.expander(f"{t(f'dqr_{rule.key}_title', lang)} — {t('dq_hits', lang).format(n=n)}{ref}"):
+            st.write(t(f"dqr_{rule.key}_desc", lang))
+            if "kind" in hits.columns and not hits.empty:
+                kinds = hits["kind"].value_counts()
+                st.caption(t("dq_kinds", lang).format(kinds=", ".join(f"{k}: {v}" for k, v in kinds.items())))
+            if hits.empty:
+                st.caption(t("dq_no_hits", lang))
+            else:
+                st.dataframe(_fmt(hits), use_container_width=True, hide_index=True, height=min(400, 38 + 35 * len(hits)))
